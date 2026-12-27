@@ -68,6 +68,10 @@ adb push device/df-rish /data/local/tmp/df-rish
 ./rish -c '/data/local/tmp/df-rish "id; getenforce"'
 ```
 
+> 若你这台机器上的 ShizukuX 魔改版 rish 报 `VerifyError ... td1`（这是 ShizukuX APK 自身在该 ART 上的类验证问题，**与 root 无关**）：在 rish 脚本的 `app_process` 后加 `-Xverify:none` 即可，例如
+> `RISH_APPLICATION_ID=bin.mt.plus /system/bin/app_process -Xverify:none -Djava.class.path=./rish_shizuku.dex /system/bin --nice-name=rish rikka.shizuku.shell.ShizukuShellLoader -c 'id'`。
+> 注意 rish 必须放在可 `chmod 400` 的私有目录（如 `/data/local/tmp/rishfix/`，dex 需非可写），`/sdcard` 上会被 Android 14 的 writable-dex 检查拦下。
+
 ```sh
 # 电脑端 adb：触发监听后转发端口
 ./host/root_shell.sh [adb序列号]
