@@ -1,6 +1,6 @@
 #!/bin/bash
 # Build xyz.mrjiang32.mtroot (minimal DirtyFrag front-end + bundled OpenSSH sshd)
-# Output: app/dist/xyz.mrjiang32.mtroot-1.0.apk
+# Output: app/dist/xyz.mrjiang32.mtroot-1.1.apk
 set -euo pipefail
 cd "$(dirname "$0")"
 if [ -x "$HOME/.workbuddy/toolchains/jdk-21/bin/javac" ]; then
@@ -11,7 +11,7 @@ fi
 SDK="${ANDROID_SDK:-$HOME/.workbuddy/toolchains/android-sdk}"
 BT="$SDK/build-tools/34.0.0"
 AJAR="$SDK/platforms/android-34/android.jar"
-OUT="dist/xyz.mrjiang32.mtroot-1.0.apk"
+OUT="dist/xyz.mrjiang32.mtroot-1.1.apk"
 KS="signing/pwn.jks"
 mkdir -p build dist
 rm -rf build/*

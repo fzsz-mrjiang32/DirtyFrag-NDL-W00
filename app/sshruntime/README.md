@@ -1,7 +1,8 @@
 # 内置 OpenSSH 运行时（SSH 服务 · Publish）
 
 `xyz.mrjiang32.mtroot` 的 Publish 开关会启动一个内置的 OpenSSH sshd，
-监听 `0.0.0.0:2222`，仅允许 root 公钥登录，连接进来就是设备上的 uid=0 shell
+监听 `0.0.0.0:2222`，允许 root **公钥登录**与 **密码登录**（随机 12 位密码，
+在 App 的 SSH 信息卡里显示/可重新生成），连接进来就是设备上的 uid=0 shell
 （SELinux 域 `u:r:shell:s0`，与 root shell 相同）。
 
 运行时打包在 `app/assets/sshruntime.tar.gz`（约 4.7 MB，以 **STORED** 方式存入 APK，
@@ -20,10 +21,16 @@ App 直接按 zip 条目偏移从 `base.apk` 中 `tail|head` 取出字节，无�
 ### 关于 `libtermux-auth.so`
 
 上游 Termux 的 termux-auth 是 **GPL-3.0**，与本项目（GPL-2.0-only）不兼容。
-`sshd-session` / `sshd-auth` 仅引用其中的 `termux_auth()`（密码认证路径；本配置
-`PasswordAuthentication no` / `KbdInteractiveAuthentication no`，不会调用）。
-因此 `lib/libtermux-auth.so` 被替换成本仓库自写的极简桩
-`app/sshruntime/termux_auth_stub.S`（仅导出 4 个返回失败/空的符号）：
+`sshd-session` / `sshd-auth` 仅引用其中的 `termux_auth(user, password)`（Termux
+给 OpenSSH 打的补丁：密码认证不走 /etc/shadow，而是调用它）。因此
+`lib/libtermux-auth.so` 被替换成本仓库自写的极简桩
+`app/sshruntime/termux_auth_stub.S`（GPL-2.0-only，导出同样的 4 个符号）：
+
+- `termux_auth(user, password)`：计算 password 的 **FNV-1a 64-bit** 哈希并转成
+  16 位小写十六进制，与 `/data/local/tmp/d/etc/pw`（root 0600，App 在启动 Publish
+  时写入，内容为密码哈希而非明文）逐字节比较，相同返回 `true`。
+- 其余 3 个符号（`termux_passwd_hash` / `termux_change_passwd` /
+  `termux_remove_passwd`）返回 `NULL`/`false`，未被调用。
 
 ```bash
 llvm-mc -triple=aarch64-linux-android29 -filetype=obj termux_auth_stub.S -o termux_auth_stub.o
@@ -37,9 +44,10 @@ ld.lld -shared -soname libtermux-auth.so termux_auth_stub.o -o libtermux-auth.so
 ```
 bin/sshd, bin/ssh-keygen     Termux 二进制，内嵌路径已从
                              /data/data/com.termux/files/usr 改为 /data/local/tmp/d
-lib/                         13 个依赖 .so（见上；libtermux-auth.so 为桩）
+lib/                         13 个依赖 .so（见上；libtermux-auth.so 为自写桩）
 libexec/sshd-session, sshd-auth
-etc/sshd_config
+etc/sshd_config, etc/pw        运行期生成：pw 为密码的 FNV-1a 64-bit 哈希（16 位 hex）；
+                             etc/.ver 为运行时版本标记（App 据此判断是否需要重新解包）
 run/                         运行期生成：host key、id_ed25519（客户端私钥）、
                              authorized_keys、sshd.pid、sshd.log
 var/empty/                   chroot 目录（实际 chroot 已打补丁跳过）
@@ -70,7 +78,7 @@ PidFile /data/local/tmp/d/run/sshd.pid
 AuthorizedKeysFile /data/local/tmp/d/run/authorized_keys
 PermitRootLogin yes
 PubkeyAuthentication yes
-PasswordAuthentication no
+PasswordAuthentication yes
 KbdInteractiveAuthentication no
 StrictModes no
 UseDNS no

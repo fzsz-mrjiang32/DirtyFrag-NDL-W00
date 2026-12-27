@@ -1,6 +1,6 @@
 # DirtyFrag-NDL-W00
 
-> **一句话**：荣耀 NDL-W00（Android 14 / MagicOS 8.0）的 DirtyFrag（CVE-2026-43284）root shell PoC。2026-12-26 真机实测通过，拿到 **`uid=0` + 全 CapEff** 的交互 shell；v2 新增一体化 App **MT Root**（`xyz.mrjiang32.mtroot`，内置 OpenSSH sshd，2026-12-27 实测通过）。
+> **一句话**：荣耀 NDL-W00（Android 14 / MagicOS 8.0）的 DirtyFrag（CVE-2026-43284）root shell PoC。2026-12-26 真机实测通过，拿到 **`uid=0` + 全 CapEff** 的交互 shell；v2 新增一体化 App **MT Root**（`xyz.mrjiang32.mtroot`，内置 OpenSSH sshd，支持密钥/密码登录与命令输入框，2026-12-27 实测通过）。
 >
 > ⚠️ **不是完整 root**：SELinux 仍为 `Enforcing`，域为 `u:r:shell:s0`，无 `dac_override`；`setenforce 0`、读写 `/data/system`、写 `/data/local/tmp` 均不可用。详见[权限边界](#权限边界)。
 
@@ -11,39 +11,47 @@
 包名 **`xyz.mrjiang32.mtroot`**，安装到 **user 11**（「壶中界」/隐私空间）。**不再需要 `df.root` 包**——App 自己用 `IpSecManager` 触发表内的 `libdfroot.so`（payload v6）。
 
 ```sh
-adb install --user 11 app/dist/xyz.mrjiang32.mtroot-1.0.apk
+adb install --user 11 app/dist/xyz.mrjiang32.mtroot-1.1.apk
 # 或 push 后：adb shell pm install -r --user 11 /data/local/tmp/mtroot.apk
 adb shell am start --user 11 -n xyz.mrjiang32.mtroot/.MainActivity
 ```
 
-界面只保留四块：状态栏、**「一键获取 Root」**按钮、**Publish · 对局域网开放**开关（内置 OpenSSH sshd，监听 `0.0.0.0:2222`）、日志。
+界面只保留必要元素：状态栏、**「一键获取 Root」**按钮、**Publish · 对局域网开放**开关（内置 OpenSSH sshd，监听 `0.0.0.0:2222`）、SSH 信息卡（命令、密码、私钥路径 +「重新生成 SSH 密码」按钮）、日志、**日志下方的命令输入框**（输入后点「发送」/回车，命令直接送到 root shell，输出追加到日志）。
 
 - **一键获取 Root** → 触发 payload v6 → `127.0.0.1:12345` root shell 就绪（≤10s）。
 - **Publish 开** → 从 APK 内 **STORED** 的 `assets/sshruntime.tar.gz` 直接 `tail|head` 取字节 +
-  `gzip -dc | tar xof` 解包到 `/data/local/tmp/d` → 生成 host key 与客户端密钥 →
-  启动 `sshd`（`0.0.0.0:2222`，仅公钥登录，`AllowUsers root`）→ 私钥写到
+  `gzip -dc | tar xof` 解包到 `/data/local/tmp/d` → 生成 host key 与客户端密钥、写入密码哈希
+  `etc/pw` → 启动 `sshd`（`0.0.0.0:2222`，允许公钥与密码登录，`AllowUsers root`）→ 私钥写到
   `/storage/emulated/11/Android/data/xyz.mrjiang32.mtroot/files/mtroot_id_ed25519`，
-  界面显示 `ssh -i mtroot_id_ed25519 -p 2222 root@<局域网IP>`。
+  界面显示 `ssh -i mtroot_id_ed25519 -p 2222 root@<局域网IP>`、12 位随机密码
+  `密码: xxxxxxxxxxxx` 以及密码登录命令。
 - **Publish 关** → 按 pid 文件 kill sshd，端口立即关闭；再次开启复用已生成的密钥。
+- **重新生成 SSH 密码** → 重置随机密码并自动用新密码重启 sshd（旧密码立即失效）。
+- **命令输入框**（日志下方）→ 发送单行命令到 `127.0.0.1:12345` root shell，输出写入日志。
 - SSH 会话里直接是 uid=0（`u:r:shell:s0`）的 shell，**命令输出流式返回**，管道/脚本/交互均可。
 
 ```sh
+# 公钥登录
 ssh -i mtroot_id_ed25519 -p 2222 root@192.168.1.6
-# 实测：uid=0(root) context=u:r:shell:s0，Enforcing；逐行 sleep 的输出按 0.3s 实时到达
+# 密码登录（密码在 App 的 SSH 信息卡里）
+ssh -o PubkeyAuthentication=no -p 2222 root@192.168.1.6
+# 实测：uid=0(root) context=u:r:shell:s0，Enforcing；逐行 sleep 的输出按 0.3s 实时到达；
+# 错误密码被拒（Permission denied (publickey,password)），点「重新生成」后旧密码即失效
 ```
 
 实现细节（OpenSSH 10.6p2 二进制补丁：跳过 chroot / setgroups / set*id / permanently_set_uid；
-把 GPL-3.0 的 `libtermux-auth.so` 换成本仓库自写 GPL-2.0-only 桩；重新打包方法）见
+把 GPL-3.0 的 `libtermux-auth.so` 换成本仓库自写 GPL-2.0-only 桩，该桩校验密码的 FNV-1a 64-bit
+哈希（`etc/pw`，root 0600，不存明文）；重新打包方法）见
 **`app/sshruntime/README.md`**；许可证见 `LICENSE` 与 `app/THIRD_PARTY_NOTICES.md`。
 
-> 安全提示：Publish 打开后监听所有网卡，拿到 `mtroot_id_ed25519` 即可 uid=0 登录。
-> 请仅在可信局域网使用，用完关闭开关。私钥仅存 App 私有目录，不上传。
+> 安全提示：Publish 打开后监听所有网卡，拿到 `mtroot_id_ed25519` 或密码即可 uid=0 登录。
+> 请仅在可信局域网使用，用完关闭开关。私钥仅存 App 私有目录，不上传；密码为随机生成，可随时重置。
 
 ### 构建 MT Root APK
 
 ```sh
 cd app && ./build.sh
-# JDK21 + Android build-tools 34.0.0 + platforms/android-34；产物 app/dist/xyz.mrjiang32.mtroot-1.0.apk（~4.9MB）
+# JDK21 + Android build-tools 34.0.0 + platforms/android-34；产物 app/dist/xyz.mrjiang32.mtroot-1.1.apk（~4.9MB）
 # 注意：javac --release 11 且只写 lambda（本地 d8 对匿名内部类会 NPE）
 ```
 
@@ -80,7 +88,7 @@ printf 'id\n' | ./host/root_shell.sh
 
 | 入口 | 文件 | 适合 | 前置 |
 | --- | --- | --- | --- |
-| **MT Root App** ⭐ | `app/dist/xyz.mrjiang32.mtroot-1.0.apk` | 手机端操作 + 内置 SSH（user 11） | 无（一键触发） |
+| **MT Root App** ⭐ | `app/dist/xyz.mrjiang32.mtroot-1.1.apk` | 手机端操作 + 内置 SSH（user 11） | 无（一键触发） |
 | **rish 单文件脚本** | `device/rish_root.sh` | 手机端最省事；无 TTY 适配 | 仅 Android 内置命令，**零手动前置** |
 | **静态 C++ ELF** | `device/df-rish` | 想要纯二进制 | **无依赖**（`readelf -d` 无 `NEEDED`） |
 | MT 管理器一键（旧） | `device/mt_root.sh` | 习惯 MT 管理器 | 需先装 `exploit/DirtyFrag-root.apk` |
@@ -132,7 +140,7 @@ app/                         ⭐ MT Root（xyz.mrjiang32.mtroot）Android 工程
   src/xyz/mrjiang32/mtroot/MainActivity.java  极简 UI + 一键触发 + Publish(sshd)
   assets/sshruntime.tar.gz  内置 OpenSSH 10.6p2 运行时（以 STORED 存入 APK）
   sshruntime/               sshd 二进制补丁说明、termux_auth_stub.S（替换 GPL-3.0 库）
-  dist/xyz.mrjiang32.mtroot-1.0.apk  已构建/已签名 APK
+  dist/xyz.mrjiang32.mtroot-1.1.apk  已构建/已签名 APK（versionCode 2 / versionName 1.1）
   lib/arm64-v8a/libdfroot.so  payload v6 库（与 exploit/libdfroot.so 一致）
   build.sh                  JDK21 + aapt2 + d8 + zipalign + apksigner
   THIRD_PARTY_NOTICES.md    随 APK 分发的第三方组件许可证

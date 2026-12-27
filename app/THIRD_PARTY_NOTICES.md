@@ -21,7 +21,7 @@ App 代码链接），来自 [Termux packages](https://github.com/termux/termux-
 | libandroid-resolv-wrapper (`libresolv_wrapper.so`) | 1.1.8 | BSD-3-Clause |
 | libandroid-support (`libandroid-support.so`) | 29 | Apache-2.0 |
 | zlib (`libz.so.1`) | 1.4 | zlib |
-| `libtermux-auth.so` | — | **已替换为本仓库自写的 GPL-2.0-only 桩**（`app/sshruntime/termux_auth_stub.S`）。上游 termux-auth 1.5.0 为 GPL-3.0，与 GPL-2.0-only 不兼容；桩仅导出 `termux_auth` 等 4 个符号并返回失败，密码认证已禁用。 |
+| `libtermux-auth.so` | — | **已替换为本仓库自写的 GPL-2.0-only 桩**（`app/sshruntime/termux_auth_stub.S`）。上游 termux-auth 1.5.0 为 GPL-3.0，与 GPL-2.0-only 不兼容；桩实现 `termux_auth()`：校验 SSH 密码的 FNV-1a 64-bit 哈希是否等于 `/data/local/tmp/d/etc/pw`（App 写入）中的 16 位十六进制值，其余 3 个符号返回空/失败。 |
 
 上述二进制的完整源码可从 Termux 对应版本的 `termux-packages` 配方与上游
 OpenSSH/OpenSSL/krb5/ldns/zlib 仓库获取；对 OpenSSH 二进制所做的二进制级补丁

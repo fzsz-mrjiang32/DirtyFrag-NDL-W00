@@ -2,6 +2,7 @@ package xyz.mrjiang32.mtroot;
 
 import android.app.Activity;
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -13,13 +14,16 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
+import android.text.InputType;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
+import android.view.inputmethod.EditorInfo;
 import android.widget.Button;
 import android.widget.CompoundButton;
+import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.Switch;
@@ -51,8 +55,9 @@ import java.util.concurrent.Executors;
  * UI:
  *   - one-tap exploit trigger
  *   - "Publish" switch: bundles OpenSSH sshd, publishes a root SSH shell on
- *     0.0.0.0:2222 while on (stopped when off)
- *   - live log
+ *     0.0.0.0:2222 while on (stopped when off); login by public key or by
+ *     the random password shown in the SSH info card
+ *   - live log + command box that sends lines to the root shell
  *
  * Root shell backend is the payload v6 nc listener on 127.0.0.1:12345
  * (uid=0, u:r:shell:s0).  The bundled OpenSSH runtime is shipped inside the
@@ -67,6 +72,9 @@ public class MainActivity extends Activity {
     private static final int ROOT_PORT = 12345;
     private static final int SSH_PORT = 2222;
     private static final String RUNTIME_DIR = "/data/local/tmp/d";
+    private static final String RUNTIME_VER = "2";
+    private static final String PW_CHARS =
+            "abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
     private static final int C_BG = Color.parseColor("#0B1220");
     private static final int C_CARD = Color.parseColor("#161B22");
@@ -80,14 +88,18 @@ public class MainActivity extends Activity {
     private TextView statusView;
     private TextView sshInfoView;
     private TextView logView;
+    private EditText cmdInput;
     private Button rootBtn;
     private Switch publishSwitch;
 
+    private String sshPassword;
+    private boolean sshUp;
     private boolean busy;
     private boolean suppressSwitch;
 
     private final Handler ui = new Handler(Looper.getMainLooper());
     private final ExecutorService bg = Executors.newSingleThreadExecutor();
+    private final ExecutorService cmdExec = Executors.newSingleThreadExecutor();
 
     // ---------------------------------------------------------------- lifecycle
 
@@ -97,6 +109,12 @@ public class MainActivity extends Activity {
         Window w = getWindow();
         w.setStatusBarColor(C_BG);
         w.setNavigationBarColor(C_BG);
+        SharedPreferences sp = prefs();
+        sshPassword = sp.getString("pw", null);
+        if (sshPassword == null || sshPassword.length() < 8) {
+            sshPassword = genPassword();
+            sp.edit().putString("pw", sshPassword).apply();
+        }
         buildUi();
         appendLog("MT Root 就绪。先点「一键获取 Root」，再打开 Publish 发布 SSH。");
         refreshState();
@@ -106,6 +124,7 @@ public class MainActivity extends Activity {
     protected void onDestroy() {
         super.onDestroy();
         bg.shutdownNow();
+        cmdExec.shutdownNow();
     }
 
     // ---------------------------------------------------------------- UI
@@ -219,6 +238,20 @@ public class MainActivity extends Activity {
         sp.topMargin = dp(10);
         root.addView(sshInfoView, sp);
 
+        Button pwBtn = new Button(this);
+        pwBtn.setText("重新生成 SSH 密码");
+        pwBtn.setAllCaps(false);
+        pwBtn.setTextColor(C_BLUE);
+        pwBtn.setTextSize(12);
+        pwBtn.setBackground(round(C_CARD));
+        pwBtn.setPadding(dp(12), dp(6), dp(12), dp(6));
+        pwBtn.setOnClickListener(v -> onRegenPassword());
+        LinearLayout.LayoutParams pwp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        pwp.topMargin = dp(8);
+        pwp.gravity = Gravity.END;
+        root.addView(pwBtn, pwp);
+
         addSection(root, "日志", false);
 
         logView = new TextView(this);
@@ -233,6 +266,53 @@ public class MainActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.topMargin = dp(8);
         root.addView(logView, lp);
+
+        LinearLayout cmdRow = new LinearLayout(this);
+        cmdRow.setOrientation(LinearLayout.HORIZONTAL);
+        cmdRow.setGravity(Gravity.CENTER_VERTICAL);
+        cmdRow.setBackground(round(C_CARD));
+        cmdRow.setPadding(dp(6), dp(6), dp(6), dp(6));
+
+        cmdInput = new EditText(this);
+        cmdInput.setHint("输入命令，发送到 root shell…");
+        cmdInput.setHintTextColor(C_MUTED);
+        cmdInput.setTextColor(C_FG);
+        cmdInput.setTextSize(12);
+        cmdInput.setTypeface(Typeface.MONOSPACE);
+        cmdInput.setSingleLine(true);
+        cmdInput.setBackgroundColor(Color.TRANSPARENT);
+        cmdInput.setPadding(dp(10), dp(10), dp(10), dp(10));
+        cmdInput.setInputType(InputType.TYPE_CLASS_TEXT
+                | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        cmdInput.setImeOptions(EditorInfo.IME_ACTION_SEND | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
+        cmdInput.setOnEditorActionListener((v, actionId, ev) -> {
+            if (actionId == EditorInfo.IME_ACTION_SEND) {
+                sendCommand();
+                return true;
+            }
+            return false;
+        });
+        cmdRow.addView(cmdInput, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        Button sendBtn = new Button(this);
+        sendBtn.setText("发送");
+        sendBtn.setAllCaps(false);
+        sendBtn.setTextColor(Color.WHITE);
+        sendBtn.setTextSize(13);
+        sendBtn.setTypeface(Typeface.DEFAULT_BOLD);
+        sendBtn.setBackground(round(Color.parseColor("#1F6FEB")));
+        sendBtn.setPadding(dp(12), dp(8), dp(12), dp(8));
+        sendBtn.setOnClickListener(v -> sendCommand());
+        LinearLayout.LayoutParams sendLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        sendLp.leftMargin = dp(6);
+        cmdRow.addView(sendBtn, sendLp);
+
+        LinearLayout.LayoutParams cmdLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        cmdLp.topMargin = dp(8);
+        root.addView(cmdRow, cmdLp);
 
         TextView footer = new TextView(this);
         footer.setText("License: GPL-2.0-only · 源码 github.com/fzsz-mrjiang32/DirtyFrag-NDL-W00");
@@ -280,6 +360,7 @@ public class MainActivity extends Activity {
     }
 
     private void setStatus(boolean rootOnline, boolean sshOnline) {
+        sshUp = sshOnline;
         if (rootOnline && sshOnline) {
             statusView.setText("● Root 在线 · SSH 已发布 0.0.0.0:" + SSH_PORT);
             statusView.setTextColor(C_BLUE);
@@ -294,13 +375,67 @@ public class MainActivity extends Activity {
 
     private void showSshInfo(boolean on) {
         if (!on) {
-            sshInfoView.setText("SSH：未启动");
+            sshInfoView.setText("SSH：未启动\n密码: " + sshPassword);
             return;
         }
         File key = externalKeyFile();
         String ip = localIp();
         sshInfoView.setText("ssh -i mtroot_id_ed25519 -p " + SSH_PORT + " root@" + ip
+                + "\n密码: " + sshPassword + "  （ssh -o PubkeyAuthentication=no -p " + SSH_PORT
+                + " root@" + ip + "）"
                 + "\n私钥文件: " + key.getAbsolutePath());
+    }
+
+    /** Send the text-box command to the root shell and append its output to the log. */
+    private void sendCommand() {
+        if (cmdInput == null) return;
+        final String cmd = cmdInput.getText().toString().trim();
+        if (cmd.isEmpty()) return;
+        cmdInput.setText("");
+        appendLog("$ " + cmd);
+        cmdExec.execute(() -> {
+            try {
+                if (!rootOnline()) {
+                    appendLog("[!] root shell 不在线，先点「一键获取 Root」");
+                    return;
+                }
+                String out = rootExec(cmd, 30000).trim();
+                appendLog(out.isEmpty() ? "(无输出)" : out);
+            } catch (Throwable t) {
+                appendLog("[!] " + t.getMessage());
+            }
+        });
+    }
+
+    private void onRegenPassword() {
+        if (busy) return;
+        sshPassword = genPassword();
+        prefs().edit().putString("pw", sshPassword).apply();
+        appendLog("[*] 已生成新的 SSH 密码: " + sshPassword);
+        showSshInfo(false);
+        // If sshd is up, restart it with the new password (no network on the main thread).
+        if (!sshUp) return;
+        setBusy(true);
+        appendLog("[*] 用新密码重启 sshd…");
+        bg.execute(() -> {
+            boolean ok = false;
+            try {
+                startPublishSsh();
+                ok = true;
+                appendLog("[*] sshd 已用新密码重启");
+            } catch (Throwable t) {
+                appendLog("[!] 重启失败：" + t.getMessage());
+            }
+            final boolean fok = ok;
+            final boolean r = rootOnline();
+            final boolean s = fok || sshOnline();
+            ui.post(() -> {
+                setBusy(false);
+                setSwitchSilently(s);
+                setStatus(r, s);
+                showSshInfo(s);
+            });
+        });
     }
 
     private void refreshState() {
@@ -348,7 +483,7 @@ public class MainActivity extends Activity {
                 try {
                     startPublishSsh();
                     ok = true;
-                    appendLog("[+] SSH 已发布：0.0.0.0:" + SSH_PORT + "（root，密钥登录）");
+                    appendLog("[+] SSH 已发布：0.0.0.0:" + SSH_PORT + "（root，密钥/密码登录）");
                 } catch (Throwable t) {
                     appendLog("[!] 启动失败：" + t.getMessage());
                 }
@@ -424,11 +559,12 @@ public class MainActivity extends Activity {
         ensureRoot();
         deployRuntime();
 
-        String setup = "cd " + RUNTIME_DIR + " || exit 1; mkdir -p run var/empty; "
+        String setup = "cd " + RUNTIME_DIR + " || exit 1; mkdir -p run var/empty etc; "
                 + "ln -sf /system/bin/sh bin/bash; "
                 + "[ -f run/ssh_host_ed25519_key ] || ./bin/ssh-keygen -t ed25519 -f run/ssh_host_ed25519_key -N '' -q; "
                 + "[ -f run/id_ed25519 ] || ./bin/ssh-keygen -t ed25519 -f run/id_ed25519 -N '' -q; "
                 + "cat run/id_ed25519.pub > run/authorized_keys; "
+                + "echo " + pwHashHex(sshPassword) + " > etc/pw; chmod 600 etc/pw; "
                 + "chmod 600 run/id_ed25519 run/authorized_keys run/ssh_host_ed25519_key; echo __KEYS_OK__";
         String kr = rootExec(setup, 15000);
         if (!kr.contains("__KEYS_OK__")) throw new IOException("密钥初始化失败: " + kr.trim());
@@ -473,7 +609,8 @@ public class MainActivity extends Activity {
 
     private void deployRuntime() throws Exception {
         String chk = rootExec("test -x " + RUNTIME_DIR + "/bin/sshd && test -x "
-                + RUNTIME_DIR + "/libexec/sshd-session && echo __YES__", 5000);
+                + RUNTIME_DIR + "/libexec/sshd-session && [ \"$(cat " + RUNTIME_DIR
+                + "/etc/.ver 2>/dev/null)\" = \"" + RUNTIME_VER + "\" ] && echo __YES__", 5000);
         if (chk.contains("__YES__")) {
             appendLog("[*] OpenSSH 运行时已就绪（" + RUNTIME_DIR + "）");
             return;
@@ -485,7 +622,8 @@ public class MainActivity extends Activity {
         String cmd = "tail -c +" + (loc[0] + 1) + " '" + apk + "' | head -c " + loc[1]
                 + " > " + RUNTIME_DIR + "/d.tgz && gzip -dc " + RUNTIME_DIR
                 + "/d.tgz | tar xof - -C " + RUNTIME_DIR + "; rc=$?; rm -f "
-                + RUNTIME_DIR + "/d.tgz; echo __TAR_${rc}__";
+                + RUNTIME_DIR + "/d.tgz; echo " + RUNTIME_VER + " > " + RUNTIME_DIR
+                + "/etc/.ver; echo __TAR_${rc}__";
         String r = rootExec(cmd, 60000);
         appendLog("[*] deploy: " + r.replace('\n', ' ').trim());
         if (!r.contains("__TAR_0__")) throw new IOException("解包失败");
@@ -640,6 +778,27 @@ public class MainActivity extends Activity {
     }
 
     // ---------------------------------------------------------------- helpers
+
+    private SharedPreferences prefs() {
+        return getSharedPreferences("mtroot", MODE_PRIVATE);
+    }
+
+    private static String genPassword() {
+        SecureRandom r = new SecureRandom();
+        StringBuilder sb = new StringBuilder(12);
+        for (int i = 0; i < 12; i++) sb.append(PW_CHARS.charAt(r.nextInt(PW_CHARS.length())));
+        return sb.toString();
+    }
+
+    /** FNV-1a 64-bit of the password as 16 lowercase hex chars (matches the stub in libtermux-auth.so). */
+    private static String pwHashHex(String pw) {
+        long h = 0xcbf29ce484222325L;
+        for (byte b : pw.getBytes(StandardCharsets.UTF_8)) {
+            h ^= (b & 0xff);
+            h *= 0x100000001b3L;
+        }
+        return String.format("%016x", h);
+    }
 
     private File externalKeyFile() {
         File d = getExternalFilesDir(null);
