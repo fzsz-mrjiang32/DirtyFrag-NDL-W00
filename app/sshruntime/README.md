@@ -1,0 +1,95 @@
+# 内置 OpenSSH 运行时（SSH 服务 · Publish）
+
+`xyz.mrjiang32.mtroot` 的 Publish 开关会启动一个内置的 OpenSSH sshd，
+监听 `0.0.0.0:2222`，仅允许 root 公钥登录，连接进来就是设备上的 uid=0 shell
+（SELinux 域 `u:r:shell:s0`，与 root shell 相同）。
+
+运行时打包在 `app/assets/sshruntime.tar.gz`（约 4.7 MB，以 **STORED** 方式存入 APK，
+App 直接按 zip 条目偏移从 `base.apk` 中 `tail|head` 取出字节，无需任何传输）。
+
+## 组件来源
+
+- OpenSSH **10.6p2-2**、OpenSSL **4.1.1**、krb5 **1.22.5**、ldns **1.9.2-1**、
+  libandroid-support **29**、libandroid-glob **0.6-3**、libresolv-wrapper **1.1.8**、
+  zlib **1.4**、termux-auth **1.5.0-2**（仅头文件/ABI 参考）——均取自
+  [Termux](https://github.com/termux/termux-packages) 的 aarch64 deb 包（`openssh`/`openssl` 等）。
+- 许可证：OpenSSH 为 BSD 风格；OpenSSL 与 libandroid-support 为 Apache-2.0；
+  krb5 为 MIT；ldns / libandroid-glob / libresolv-wrapper 为 BSD；zlib 为 zlib。
+  详见 `app/THIRD_PARTY_NOTICES.md`。
+
+### 关于 `libtermux-auth.so`
+
+上游 Termux 的 termux-auth 是 **GPL-3.0**，与本项目（GPL-2.0-only）不兼容。
+`sshd-session` / `sshd-auth` 仅引用其中的 `termux_auth()`（密码认证路径；本配置
+`PasswordAuthentication no` / `KbdInteractiveAuthentication no`，不会调用）。
+因此 `lib/libtermux-auth.so` 被替换成本仓库自写的极简桩
+`app/sshruntime/termux_auth_stub.S`（仅导出 4 个返回失败/空的符号）：
+
+```bash
+llvm-mc -triple=aarch64-linux-android29 -filetype=obj termux_auth_stub.S -o termux_auth_stub.o
+ld.lld -shared -soname libtermux-auth.so termux_auth_stub.o -o libtermux-auth.so
+```
+
+## 运行时目录布局
+
+解包到 `/data/local/tmp/d`（目录 777，`root:root` 提取文件）：
+
+```
+bin/sshd, bin/ssh-keygen     Termux 二进制，内嵌路径已从
+                             /data/data/com.termux/files/usr 改为 /data/local/tmp/d
+lib/                         13 个依赖 .so（见上；libtermux-auth.so 为桩）
+libexec/sshd-session, sshd-auth
+etc/sshd_config
+run/                         运行期生成：host key、id_ed25519（客户端私钥）、
+                             authorized_keys、sshd.pid、sshd.log
+var/empty/                   chroot 目录（实际 chroot 已打补丁跳过）
+h/.keep                      占位（$HOME）
+bin/bash -> /system/bin/sh   软链（/system/etc/passwd 为空，sshd 默认 shell 路径）
+```
+
+## 对 Termux 二进制的补丁（必须，因为 root shell 无任何 capability）
+
+root shell 是 `uid=0` 但 SELinux 域为 `u:r:shell:s0`，**没有任何 capability allow**，
+所以以下系统调用全部 EPERM，必须在二进制层绕过：
+
+| 位置 | 补丁 |
+| --- | --- |
+| 二进制内路径字符串 | `/data/data/com.termux/files/usr` → `/data/local/tmp/d`；`.../home` → `/data/local/tmp/d/h` |
+| `sshd-session` `chroot@plt` 调用 | 改为 `mov w0,#0`（跳过 chroot） |
+| `sshd-auth` 两处 `chroot@plt` 调用 | 改为 `nop`/返回 0 |
+| `setgroups` / `initgroups` / `setgid` / `setegid` / `seteuid` / `setuid` / `setresuid` / `setresgid` / `setregid@plt` | 一律改为返回 0 |
+| `permanently_set_uid` 函数入口 | 直接 `mov w0,#0; ret`（否则报 `was able to restore old [e]gid` 退出） |
+
+`etc/sshd_config` 关键项：
+
+```
+Port 2222
+ListenAddress 0.0.0.0
+HostKey /data/local/tmp/d/run/ssh_host_ed25519_key
+PidFile /data/local/tmp/d/run/sshd.pid
+AuthorizedKeysFile /data/local/tmp/d/run/authorized_keys
+PermitRootLogin yes
+PubkeyAuthentication yes
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+StrictModes no
+UseDNS no
+PrintMotd no
+AllowUsers root
+LogLevel VERBOSE
+```
+
+（去掉了 Termux 默认配置里的 `UsePAM` / `PrintLastLog` 等 Termux 补丁专属项。）
+
+## 重新打包
+
+```bash
+cd app/sshruntime
+# 目录 sshtest/ 由上面的 Termux deb 解包 + 补丁得到（termux_auth_stub.S 替换 lib/libtermux-auth.so）
+tar --owner=0 --group=0 --numeric-owner -czf ../../assets/sshruntime.tar.gz \
+    -C /path/to/sshtest bin lib libexec etc var h run
+# 注意 run/ 必须为空目录；属主写 0:0 后 root shell 解包时无需 chown
+```
+
+`app/build.sh` 的 `aapt2 link` 带 `-0 gz`，保证 `assets/sshruntime.tar.gz` 在 APK 内
+以 STORED 保存（`MainActivity.findStoredEntry()` 依赖这一点）。

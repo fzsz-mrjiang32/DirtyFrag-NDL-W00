@@ -1,0 +1,62 @@
+#!/bin/bash
+# Build xyz.mrjiang32.mtroot (minimal DirtyFrag front-end + bundled OpenSSH sshd)
+# Output: app/dist/xyz.mrjiang32.mtroot-1.0.apk
+set -euo pipefail
+cd "$(dirname "$0")"
+if [ -x "$HOME/.workbuddy/toolchains/jdk-21/bin/javac" ]; then
+  export JAVA_HOME="$HOME/.workbuddy/toolchains/jdk-21"
+  export PATH="$JAVA_HOME/bin:$PATH"
+fi
+
+SDK="${ANDROID_SDK:-$HOME/.workbuddy/toolchains/android-sdk}"
+BT="$SDK/build-tools/34.0.0"
+AJAR="$SDK/platforms/android-34/android.jar"
+OUT="dist/xyz.mrjiang32.mtroot-1.0.apk"
+KS="signing/pwn.jks"
+mkdir -p build dist
+rm -rf build/*
+
+echo "[1/6] aapt2 link (manifest + assets)"
+"$BT/aapt2" link \
+  --manifest AndroidManifest.xml \
+  -I "$AJAR" \
+  -A assets \
+  -0 gz \
+  --min-sdk-version 31 --target-sdk-version 34 \
+  -o build/base.apk
+
+echo "[2/6] javac"
+find src -name '*.java' > build/sources.txt
+javac --release 11 -encoding UTF-8 -classpath "$AJAR" -d build/classes @build/sources.txt
+
+echo "[3/6] d8"
+mkdir -p build/dex
+find build/classes -name '*.class' > build/classes.txt
+"$BT/d8" --lib "$AJAR" --min-api 31 --output build/dex @build/classes.txt
+
+echo "[4/6] add classes.dex + libdfroot.so"
+python3 - <<'PY'
+import zipfile, os, shutil
+src = 'build/base.apk'
+dst = 'build/unsigned.apk'
+shutil.copyfile(src, dst)
+with zipfile.ZipFile(dst, 'a', zipfile.ZIP_DEFLATED) as z:
+    names = set(z.namelist())
+    def add(name, path, stored=False):
+        if name in names: return
+        zi = zipfile.ZipInfo(name, (2024, 1, 1, 0, 0, 0))
+        zi.compress_type = zipfile.ZIP_STORED if stored else zipfile.ZIP_DEFLATED
+        zi.external_attr = 0o644 << 16
+        with open(path, 'rb') as f: z.writestr(zi, f.read())
+    add('classes.dex', 'build/dex/classes.dex')
+    add('lib/arm64-v8a/libdfroot.so', 'lib/arm64-v8a/libdfroot.so', stored=True)
+print('  entries:', len(zipfile.ZipFile(dst).namelist()))
+PY
+
+echo "[5/6] zipalign + apksigner"
+"$BT/zipalign" -f -p 4 build/unsigned.apk build/aligned.apk
+"$BT/apksigner" sign --ks "$KS" --ks-pass pass:pwnpass --key-pass pass:pwnpass \
+  --ks-key-alias pwn --out "$OUT" build/aligned.apk
+"$BT/apksigner" verify --print-certs "$OUT" | head -5
+
+echo "[6/6] done: $OUT ($(stat -c%s "$OUT") bytes)"
