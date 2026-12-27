@@ -16,25 +16,29 @@ KS="signing/pwn.jks"
 mkdir -p build dist
 rm -rf build/*
 
-echo "[1/6] aapt2 link (manifest + assets)"
+echo "[1/7] aapt2 compile (resources)"
+"$BT/aapt2" compile --dir res -o build/resources.zip
+
+echo "[2/7] aapt2 link (manifest + resources + assets)"
 "$BT/aapt2" link \
   --manifest AndroidManifest.xml \
   -I "$AJAR" \
   -A assets \
   -0 gz \
   --min-sdk-version 31 --target-sdk-version 34 \
-  -o build/base.apk
+  -o build/base.apk \
+  build/resources.zip
 
-echo "[2/6] javac"
+echo "[3/7] javac"
 find src -name '*.java' > build/sources.txt
 javac --release 11 -encoding UTF-8 -classpath "$AJAR" -d build/classes @build/sources.txt
 
-echo "[3/6] d8"
+echo "[4/7] d8"
 mkdir -p build/dex
 find build/classes -name '*.class' > build/classes.txt
 "$BT/d8" --lib "$AJAR" --min-api 31 --output build/dex @build/classes.txt
 
-echo "[4/6] add classes.dex + libdfroot.so"
+echo "[5/7] add classes.dex + libdfroot.so"
 python3 - <<'PY'
 import zipfile, os, shutil
 src = 'build/base.apk'
@@ -53,10 +57,10 @@ with zipfile.ZipFile(dst, 'a', zipfile.ZIP_DEFLATED) as z:
 print('  entries:', len(zipfile.ZipFile(dst).namelist()))
 PY
 
-echo "[5/6] zipalign + apksigner"
+echo "[6/7] zipalign + apksigner"
 "$BT/zipalign" -f -p 4 build/unsigned.apk build/aligned.apk
 "$BT/apksigner" sign --ks "$KS" --ks-pass pass:pwnpass --key-pass pass:pwnpass \
   --ks-key-alias pwn --out "$OUT" build/aligned.apk
 "$BT/apksigner" verify --print-certs "$OUT" | head -5
 
-echo "[6/6] done: $OUT ($(stat -c%s "$OUT") bytes)"
+echo "[7/7] done: $OUT ($(stat -c%s "$OUT") bytes)"
