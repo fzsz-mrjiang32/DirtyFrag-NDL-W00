@@ -3,6 +3,16 @@
 > **一句话**：荣耀 NDL-W00（Android 14 / MagicOS 8.0）的 DirtyFrag（CVE-2026-43284）root shell PoC。2026-12-26 真机实测通过，拿到 **`uid=0` + 全 CapEff** 的交互 shell；v2 新增一体化 App **MT Root**（`xyz.mrjiang32.mtroot`，内置 OpenSSH sshd，支持密钥/密码登录与命令输入框，2026-12-27 实测通过）。
 >
 > ⚠️ **不是完整 root**：SELinux 仍为 `Enforcing`，域为 `u:r:shell:s0`，无 `dac_override`；`setenforce 0`、读写 `/data/system`、写 `/data/local/tmp` 均不可用。详见[权限边界](#权限边界)。
+>
+> 🧪 **本分支（`feat/selinux-load-policy`）的修正**：上面的 `setenforce 0` 结论是在
+> `u:r:shell:s0` 里测的，而 AOSP 把 `kernel:security { setenforce setstat load_policy }` 只给
+> **init** —— 我们的 shellcode 恰恰有一段跑在 `u:r:init:s0`。因此"SELinux 关不掉"尚未被有效验证。
+> 唯一不需要内核写、不需要签名模块的候选路径（向 `/sys/fs/selinux/load` 写注入过的策略）见
+> [`docs/LOADPOLICY.md`](docs/LOADPOLICY.md)。
+> 2026-12-28 已用 `sedis` 在合并策略中**实测确认**：`(allow init kernel (security (setenforce
+> setstat load_policy ...)))` 与 `(allow init selinuxfs (file (write ... open)))` 都在 ——
+> 即 init 窗口只要 `openat("/sys/fs/selinux/enforce")` + `write("0")` 就能全局 permissive。
+> **shellcode 已在 `exploit/load.S`（72B），尚未上机验证。**
 
 ---
 
@@ -18,7 +28,8 @@ adb shell am start --user 11 -n xyz.mrjiang32.mtroot/.MainActivity
 
 界面只保留必要元素：状态栏、**「一键获取 Root」**按钮、**Publish · 对局域网开放**开关（内置 OpenSSH sshd，监听 `0.0.0.0:2222`）、SSH 信息卡（命令、密码、私钥路径 +「重新生成 SSH 密码」按钮）、日志、**日志下方的命令输入框**（输入后点「发送」/回车，命令直接送到 root shell，输出追加到日志）。
 
-- **一键获取 Root** → 触发 payload v6 → `127.0.0.1:12345` root shell 就绪（≤10s）。
+- **一键获取 Root** → 触发 payload v6 → root shell 监听就绪（≤10s）。
+  ⚠️ v6 的 `nc -L` 绑的是 **`0.0.0.0:12345`**（不是 127.0.0.1），同网段任何人可无鉴权拿 uid=0；v7 已加 `-s 127.0.0.1`。详见 [SECURITY.md](SECURITY.md)。
 - **Publish 开** → 从 APK 内 **STORED** 的 `assets/sshruntime.tar.gz` 直接 `tail|head` 取字节 +
   `gzip -dc | tar xof` 解包到 `/data/local/tmp/d` → 生成 host key 与客户端密钥、写入密码哈希
   `etc/pw` → 启动 `sshd`（`0.0.0.0:2222`，允许公钥与密码登录，`AllowUsers root`）→ 私钥写到
@@ -124,11 +135,12 @@ getenforce → Enforcing
 | `uid=0` + `CapEff=000001ffffffffff` | ✅ |
 | TCP 监听、联网、`setprop debug.*`、读 `/proc`、起进程 | ✅ |
 | 读 `/data/app/.../base.apk`（MT Root 直接从中取 OpenSSH 运行时） | ✅ |
-| SELinux 关闭 / `setenforce 0` | ❌ 无权限，策略中没有任何 allow 规则 |
+| SELinux 关闭 / `setenforce 0` | ❌ 在 `shell` 域（读 `/sys/fs/selinux/enforce` 即 EACCES，故报 "Invalid argument"）；🧪 **`init` 域实测有 `setenforce` + `selinuxfs:file write`** → 见 `docs/LOADPOLICY.md` |
 | 写 `/data/local/tmp`、读 `/data/system`、`rm /dev/df` | ❌ 域无 capability allow，`dac_override` 被拒（root shell 仅可写其 777 子目录 `/data/local/tmp/d`；内置 sshd 正是因此打了跳过 chroot/setuid 的补丁） |
 | 读 user 11 的 `/storage/emulated/11/...` / `app_data_file` | ❌（App 自己读写私钥） |
 
-> 因此**装不上 KernelSU / Magisk**，也改不了 `/system`；这是该机当前可达的特权上限。
+> 因此**装不上 KernelSU / Magisk**（`CONFIG_MODULE_SIG_FORCE=y` 且拿不到内核写原语），
+> 也改不了 `/system`。在 v7 的 `load_policy` / `enforce` 验证之前，这就是本机可达的特权上限。
 > 更高权限路线：从 shell 域转域到 `vendor_qti_init_shell`（entrypoint `/vendor/bin/sh`，带 `chown/sys_admin/...` cap，策略中 init 可 transition），仍在探索。
 
 ---
@@ -154,6 +166,11 @@ device/
     build.sh           一键重建 df-rish
 host/root_shell.sh     主机 adb forward 接入（tcp:23456 → 设备 tcp:12345）
 exploit/
+  load.S               ⭐ v7 Tier-1：init 域 write("0") → /sys/fs/selinux/enforce（72B，占 region+0x00..0x8f）
+  load_policy.S        ⭐ v7 Tier-2：写 /sys/fs/selinux/load（需 --blob，长度由 build_v7.sh 填入）
+  payload_v7.S         ⭐ v7 code.o（入口仍 region+0x90；先 blr load.o，nc 绑 loopback，去掉一次性 guard）
+  build_v7.sh          ⭐ v7 组装 + 尺寸闸门（--mode enforce0|policy --blob new_policy）
+  tools/ ──> 仓库根 tools/mkpolicy.sh + policy.rules（Tier-2 的策略注入）
   DirtyFrag-root.apk   已签名改包（payload v6，脚本内嵌的就是它）
   DirtyFrag-v1.19.apk  上游原始 APK（重建基线）
   libdfroot.so         已写入 v6 payload 的库（sha256 35aff9c9…，125224B）
@@ -161,6 +178,7 @@ exploit/
   build.sh             从 v1.19 重建 libdfroot.so + DirtyFrag-root.apk
   signing/pwn.jks      测试签名密钥（别名 pwn / 密码 pwnpass，仅 PoC）
 docs/
+  LOADPOLICY.md        ⭐ 下一道门：从 init 域关 SELinux（实测策略证据 + 两档实现 + 风险/回滚）
   NDL-W00_root_诊断报告.md  完整诊断、策略分析与版本迭代记录
   log_evidence.txt          关键 logcat / 实测输出证据
 LICENSE                      GPL-2.0-only
