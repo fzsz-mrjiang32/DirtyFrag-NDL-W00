@@ -13,13 +13,17 @@ fi
 SDK="${ANDROID_SDK:-$HOME/.workbuddy/toolchains/android-sdk}"
 BT="$SDK/build-tools/34.0.0"
 AJAR="$SDK/platforms/android-34/android.jar"
-VER="${VER:-1.2}"
-OUT="dist/xyz.mrjiang32.mtroot-${VER}.apk"
+VER="${VER:-1.3}"
+SUF="${SUFFIX:-}"
+OUT="${OUT:-dist/xyz.mrjiang32.mtroot-${VER}${SUF:+-$SUF}.apk}"
+# 允许换 payload 变体（如 init 版）：LIBDFROOT=/tmp/libdfroot.init_lb.so ./build.sh
+LIB="${LIBDFROOT:-lib/arm64-v8a/libdfroot.so}"
 KS="signing/pwn.jks"
 mkdir -p build dist
 rm -rf build/*
+export LIB="$LIB"
 
-echo "[1/8] aapt2 compile (resources)"
+echo "[1/8] aapt2 compile (resources)   (payload: $LIB)"
 "$BT/aapt2" compile --dir res -o build/resources.zip
 
 echo "[2/8] aapt2 link (manifest + resources + assets)"
@@ -56,7 +60,7 @@ with zipfile.ZipFile(dst, 'a', zipfile.ZIP_DEFLATED) as z:
         zi.external_attr = 0o644 << 16
         with open(path, 'rb') as f: z.writestr(zi, f.read())
     add('classes.dex', 'build/dex/classes.dex')
-    add('lib/arm64-v8a/libdfroot.so', 'lib/arm64-v8a/libdfroot.so', stored=True)
+    add('lib/arm64-v8a/libdfroot.so', os.environ.get('LIB', 'lib/arm64-v8a/libdfroot.so'), stored=True)
 print('  entries:', len(zipfile.ZipFile(dst).namelist()))
 PY
 

@@ -114,3 +114,12 @@ STORED 保存——**1.2 起这只是备选路径的前提**：
 > 但 `lib/arm64-v8a/libdfroot.so` 的页缓存补丁常量可能已对不上，提权会失效。
 
 构建后用 `tools/check_apk.py` 自检（它会同时模拟“被重压缩”的副本，验证两条路径）。
+
+## 绕开 APK 解析的另一条路（推荐排障时先用）
+
+```sh
+adb push app/assets/sshruntime.tar.gz /data/local/tmp/sshruntime.tar.gz
+```
+
+1.3 的 `deployRuntime()` 会**优先** `cat` 这个文件（其次 `unzip -p`、最后才是 zip 偏移法），
+所以只要 root 通道能起来、这个文件在，Publish 就能成，与打包/安装方式完全无关。

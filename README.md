@@ -23,6 +23,8 @@
 ```sh
 adb install -r --user 11 app/dist/xyz.mrjiang32.mtroot-1.2.apk   # 必须 adb 安装，勿经重打包工具
 # 或 push 后：adb shell pm install -r --user 11 /data/local/tmp/mtroot.apk
+# 想先验 1.3：adb install -r --user 11 app/dist/xyz.mrjiang32.mtroot-1.3-lb.apk
+# 想彻底绕开解包逻辑：adb push app/assets/sshruntime.tar.gz /data/local/tmp/
 adb shell am start --user 11 -n xyz.mrjiang32.mtroot/.MainActivity
 ```
 
@@ -67,6 +69,37 @@ cd app && ./build.sh
 ```
 
 ---
+
+## 1.3 变更（2026-12-28）：尝试 **init 上下文**（未真机验证）
+
+发布两个变体（同包名同签名，可互相覆盖安装；**每次触发都要先重启**，`/dev/df` 是每 boot 一次性 guard）：
+
+| 变体 | payload `p_cmd` | 说明 |
+|---|---|---|
+| `mtroot-1.3-lb.apk` | `setenforce 0;nc -L -s 127.0.0.1 -p 12345 sh` | 交付进程落在 **`u:r:init:s0`**，先 `setenforce 0` 再监听，且只绑回环（推荐先试这个） |
+| `mtroot-1.3-any.apk` | `setenforce 0;/system/bin/nc -Lp12345 sh -i` | 同上，但不依赖本机 `toybox nc -s`；**绑 0.0.0.0，务必先关 WiFi** |
+
+做法是**纯数据补丁，不改一条指令**（`exploit/mkinit.py`）：v6 payload 区里 `p_ctx`/`p_cmd`
+两个字符串长度刚好放得下，于是
+
+```
+p_ctx: "u:r:shell:s0"  ->  "u:r:init:s0\0"     // 交付进程改落 init 域（代码里 write len=12 不变）
+p_cmd: "<nc ...>"      ->  "setenforce 0;nc -L -s 127.0.0.1 -p 12345 sh"   // 43B <= 44B
+```
+
+依据是实测到的两条允许：`allow init kernel:security setenforce` + `allow init selinuxfs:file write`。
+`setexeccon` 优先于 file-based `type_transition`（DFRoot 上游 bootstrap 也是写 `u:r:init:s0`）。
+一旦 permissive，init 域起 `nc` 就不再被 `tcp_socket` 拦 —— 这也是 v6 必须躲进 shell 域的原因被消掉了。
+
+App 侧配套改动：
+* 触发成功后自动打印 `[i] 通道上下文: 0 u:r:init:s0 Permissive`（`probeContext()`）——
+  **这就是本次唯一的成功判据**；若显示 `u:r:shell:s0` 说明转 init 被拒，退回 1.2/v6。
+* `deployRuntime()` 取流改三级 fallback：`/data/local/tmp/sshruntime.tar.gz`（adb push 预置）
+  → `/system/bin/unzip -p` → zip 偏移法；彻底绕开“解析不过就装不上 ssh”。
+* 触发失败时列出三种可能（guard 已用过 / `nc -s` 不支持 / init 转域被拒）。
+
+其余事实：**1.1 的两个 P0 中「nc 绑 0.0.0.0」只在 lb 变体里修了**；FNV-1a 口令哈希仍未修。
+KernelSU/Magisk 仍不可能（`CONFIG_MODULE_SIG_FORCE=y` + 拿不到内核写原语）。
 
 ## 1.2 变更（2026-12-28）
 
@@ -163,9 +196,13 @@ app/                         ⭐ MT Root（xyz.mrjiang32.mtroot）Android 工程
   src/xyz/mrjiang32/mtroot/MainActivity.java  极简 UI + 一键触发 + Publish(sshd)
   assets/sshruntime.tar.gz  内置 OpenSSH 10.6p2 运行时（以 STORED 存入 APK）
   sshruntime/               sshd 二进制补丁说明、termux_auth_stub.S（替换 GPL-3.0 库）
-  dist/xyz.mrjiang32.mtroot-1.2.apk  已构建/已签名 APK（versionCode 3 / versionName 1.2）
-  dist/*.sha256                发布产物校验值
-  lib/arm64-v8a/libdfroot.so  payload v6 库（与 exploit/libdfroot.so 一致）
+  dist/xyz.mrjiang32.mtroot-1.2.apk       v6 payload（versionCode 3 / 1.2）
+  dist/xyz.mrjiang32.mtroot-1.3-lb.apk    ⭐ v7-init + 回环监听（1.3）
+  dist/xyz.mrjiang32.mtroot-1.3-any.apk   ⭐ v7-init + 0.0.0.0（1.3，关 WiFi 再用）
+  dist/*.sha256                  发布产物校验值
+  lib/arm64-v8a/libdfroot.so           payload v6 库（与 exploit/libdfroot.so 一致）
+  lib/arm64-v8a/libdfroot.init_lb.so   ⭐ v7-init（回环）payload
+  lib/arm64-v8a/libdfroot.init_any.so  ⭐ v7-init（0.0.0.0）payload
   build.sh                  JDK21 + aapt2 + d8 + zipalign + apksigner
   THIRD_PARTY_NOTICES.md    随 APK 分发的第三方组件许可证
 device/
@@ -177,6 +214,7 @@ device/
     df_apk.S           .incbin 嵌入 APK
     build.sh           一键重建 df-rish
 host/root_shell.sh     主机 adb forward 接入（tcp:23456 → 设备 tcp:12345）
+exploit/mkinit.py        ⭐ v6 -> v7-init 的纯数据补丁器（含区域/长度/尾部断言）
 tools/check_apk.py       ⭐ APK 构建自检：STORED 偏移法 + unzip 法 + 模拟被重压缩的安装包
 tools/mkpolicy.sh        v7 Tier-2 策略注入（见 docs/LOADPOLICY.md）
 exploit/

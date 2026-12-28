@@ -208,3 +208,37 @@ ls -la /data/local/tmp/d/                   # 能建/能写 = shell_data_file �
    `load_policy` 之后 `allow shell self:capability sys_module` + 自己带**签名**？不可能 → 放弃；
 3. 每次开机要重新触发（`/dev/df` + 页缓存），把 `rish_root.sh --status` 做成 Shizuku 启动项
    就是事实上的"持久化"，与 DFReroot 的 `packages.xml` 注入相比风险低一个数量级。
+
+---
+
+## 8. 实作 v1.3：不改指令，只改 payload 区里两个字符串
+
+本 PR 最终的产物（`exploit/mkinit.py`）没有走 §4 的 `load.o`。原因：**根本不需要新指令**。
+
+```
+p_ctx "u:r:shell:s0"  ->  "u:r:init:s0\0"     同长度 12B（代码里 mov x2,#12 不用动）
+p_cmd "<nc ...44B>"   ->  "setenforce 0;nc -L -s 127.0.0.1 -p 12345 sh"   43B <= 44B
+```
+
+链路：init 主线程里 `setexeccon(u:r:init:s0)` → `execve /system/bin/sh -c "setenforce 0;nc ..."`
+→ `sh` 落在 **init 域** → `setenforce 0` 走 `/sys/fs/selinux/enforce` 写（init 有
+`kernel:security setenforce` + `selinuxfs:file write`）→ permissive → 同一个 sh 再起 `nc`
+（init 本来没有 `tcp_socket` 允许，但 permissive 下不再拦）→ 交付的是
+**`u:r:init:s0` 的 uid=0 通道**，`/data/data`、`rm /dev/df`、`mount`、`insmod` 之外的 DAC 全部通。
+
+判定只看一行（App 会自动打印）：
+
+```
+[i] 通道上下文: 0 u:r:init:s0 Permissive
+```
+
+| 输出 | 含义 | 下一步 |
+|---|---|---|
+| `u:r:init:s0` + `Permissive` | 成功 | 直接用；用完重启 |
+| `u:r:shell:s0` + `Permissive` | setexeccon 到 init 被拒，但命令本身跑通（说明交付进程仍在 shell，`setenforce` 不会生效，实际会打印 Enforcing） | 回退 1.2/v6 |
+| `u:r:init:s0` + `Enforcing` | 转域成功但写 enforce 被拒（init 的 setenforce 被华为/荣耀裁掉或 `restorecon` 看门狗） | 走 Tier-2 `load_policy`（§3/§4） |
+| 12345 无响应 | `nc -s` 不被本机 toybox 支持，或 `/dev/df` 已用过 | 换 `-any` 变体；先重启 |
+
+风险与 §5 相同：**改动全部发生在 PID 1 主线程的执行流里**，不过这条路径只改了字符串常量、
+没有新增指令与栈操作，比 §4 的 `bl r/blr` 版本安全得多。仍然可能：`execve` 进 init 域后
+`sh` 的行为差异（PATH/env 继承 init）导致命令解析不同 —— 若两个变体都起不来，先怀疑这点。

@@ -25,7 +25,11 @@ README 里写的 `127.0.0.1` 与代码不符）。也就是说：
 - `app/`（MT Root）的 `Publish` 开关只控制 sshd，**关不掉 nc**（nc 是 payload 起的，
   UI 也不持有它的 pid）。
 
-修复（本 PR 的 `exploit/payload_v7.S`）：`nc -s 127.0.0.1` 并只经 `adb forward` 使用。
+修复进度：`mtroot-1.3-lb.apk`（本 PR）把交付命令改成
+`setenforce 0;nc -L -s 127.0.0.1 -p 12345 sh` —— 既绑回环，又因为落在 **init 域**里先做了
+`setenforce 0`，之后 `rm /dev/df` 可行，所以"本 boot 内关不掉监听"这条同时被解掉。
+`mtroot-1.3-any.apk` 仍绑 `0.0.0.0`（用于本机 `toybox nc` 不支持 `-s` 的情况），用它之前请关 WiFi。
+`exploit/payload_v7.S` 是同一目标的 shellcode 版（未采用，见 docs/LOADPOLICY.md §8）。
 在 v7 验证/未上机之前，**请不要在不可信网络里触发 v6**。临时缓解：
 
 ```sh

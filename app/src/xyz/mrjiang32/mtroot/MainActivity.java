@@ -59,7 +59,8 @@ import java.util.concurrent.Executors;
  *     the random password shown in the SSH info card
  *   - live log + command box that sends lines to the root shell
  *
- * Root shell backend is the payload v6 nc listener on 127.0.0.1:12345
+ * Root shell backend: payload v7-init delivers an **init-domain** shell that runs
+ * `setenforce 0` first, then the nc listener on 12345 (v6 fell into u:r:shell:s0)
  * (uid=0, u:r:shell:s0).  The bundled OpenSSH runtime is shipped inside the
  * APK as an uncompressed asset (assets/sshruntime.tar.gz); the root shell
  * copies its bytes straight out of base.apk and extracts them to
@@ -73,6 +74,8 @@ public class MainActivity extends Activity {
     private static final int SSH_PORT = 2222;
     private static final String RUNTIME_DIR = "/data/local/tmp/d";
     private static final String RUNTIME_VER = "2";
+    /** adb push 到这里的运行时包优先于 APK 内条目（绕开全部 zip 解析） */
+    private static final String STAGED_RUNTIME = "/data/local/tmp/sshruntime.tar.gz";
     private static final String PW_CHARS =
             "abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
@@ -365,7 +368,7 @@ public class MainActivity extends Activity {
             statusView.setText("● Root 在线 · SSH 已发布 0.0.0.0:" + SSH_PORT);
             statusView.setTextColor(C_BLUE);
         } else if (rootOnline) {
-            statusView.setText("● Root 在线（127.0.0.1:" + ROOT_PORT + "）· SSH 未启动");
+            statusView.setText("● Root 在线（:" + ROOT_PORT + "）· SSH 未启动");
             statusView.setTextColor(C_GREEN);
         } else {
             statusView.setText("○ Root 未就绪 · 点上方按钮触发 DirtyFrag");
@@ -543,16 +546,28 @@ public class MainActivity extends Activity {
     }
 
     private void ensureRoot() throws Exception {
-        if (rootOnline()) return;
+        if (rootOnline()) { probeContext(); return; }
         appendLog("[*] 触发 DirtyFrag（libdfroot.so）…");
         String out = triggerExploit();
         appendLog("[*] exploit: " + out.replace('\n', ' ').trim());
         long end = SystemClock.uptimeMillis() + 15000L;
         while (SystemClock.uptimeMillis() < end) {
-            if (rootOnline()) return;
+            if (rootOnline()) { probeContext(); return; }
             Thread.sleep(300);
         }
-        throw new IOException("触发后未检测到 root shell 12345（若本次开机已触发过，需重启设备）");
+        throw new IOException("触发后 12345 无响应。可能原因："
+                + "\n  1) 本次开机已触发过（/dev/df 是每 boot 一次性 guard）→ 重启后再试；"
+                + "\n  2) loopback 变体的 nc 需要本机 toybox 支持 -s → 换 any 变体积；"
+                + "\n  3) init 转域被策略拒绝（entrypoint/transition）→ 回退 v6 shell 包"
+                + "（logs 里 id -Z 是判定依据）");
+    }
+
+    /** 打印交付进程的真实上下文：判断 u:r:init:s0 + Permissive 是否真的生效 */
+    private void probeContext() {
+        try {
+            String d = rootExec("id -u; id -Z; getenforce 2>&1 | head -1", 4000);
+            appendLog("[i] 通道上下文: " + d.replace('\n', ' ').trim());
+        } catch (Exception ignored) { }
     }
 
     private void startPublishSsh() throws Exception {
@@ -615,28 +630,23 @@ public class MainActivity extends Activity {
             appendLog("[*] OpenSSH 运行时已就绪（" + RUNTIME_DIR + "）");
             return;
         }
+        // 取流三级 fallback，全部在设备侧一个 shell 命令里决定，避免多次往返：
+        //   1) /data/local/tmp/sshruntime.tar.gz（adb push 预置，最稳，完全不碰 zip 解析）
+        //   2) /system/bin/unzip -p（STORED / DEFLATE 都能读）
+        //   3) zip 中央目录偏移 + tail|head（1.1 的老路，仅在 APK 未被重打包时可用）
         String apk = getApplicationInfo().sourceDir;
         String entry = "assets/sshruntime.tar.gz";
-
-        // 主路径：让 root shell 用 /system/bin/unzip 取条目 —— STORED 与 DEFLATE 都能读。
-        // 1.1 只走 "按 zip 中央目录偏移 tail+head 抠字节"，那条路要求 assets 必须以
-        // STORED 留在 APK 里；经 MT 管理器安装 / 应用克隆（壶中界）重打包后 assets 会被
-        // 重新压缩，抠出来的是 deflate 流，gzip -dc 直接失败。
-        // 备路径：仍然保留原偏移法（/system/bin/unzip 不存在或不可执行时用）。
         long[] loc = findStoredEntry(new File(apk), entry);
         String rawRead = (loc != null)
-                ? ("tail -c +" + (loc[0] + 1) + " '" + apk + "' | head -c " + loc[1]
-                        + " > " + RUNTIME_DIR + "/d.tgz && gzip -dc " + RUNTIME_DIR
-                        + "/d.tgz | tar xof - -C " + RUNTIME_DIR + "; rc2=$?; rm -f "
-                        + RUNTIME_DIR + "/d.tgz; (exit $rc2)")
-                : ("echo '[mtroot] 无 STORED 偏移可用: " + lastZipDiag + "' >&2; false");
-        appendLog("[*] 提取 OpenSSH 运行时（unzip 优先"
-                + (loc != null ? "，偏移法可用" : "，偏移法不可用: " + lastZipDiag) + "）…");
+                ? ("tail -c +" + (loc[0] + 1) + " \"$A\" | head -c " + loc[1])
+                : ("echo '[mtroot] 偏移法不可用: " + lastZipDiag + "' >&2; false");
+        appendLog("[*] 提取 OpenSSH 运行时（偏移法" + (loc != null ? "可用" : "不可用: " + lastZipDiag) + "）…");
 
         String cmd = "cd / || exit 1; mkdir -p " + RUNTIME_DIR + "/etc; "
-                + "if [ -x /system/bin/unzip ]; then /system/bin/unzip -p '" + apk + "' "
-                + entry + " | gzip -dc | tar xof - -C " + RUNTIME_DIR + "; "
-                + "else " + rawRead + "; fi; rc=$?; "
+                + "A='" + apk + "'; E=" + entry + "; "
+                + "if [ -f " + STAGED_RUNTIME + " ]; then cat " + STAGED_RUNTIME + "; "
+                + "elif [ -x /system/bin/unzip ]; then /system/bin/unzip -p \"$A\" \"$E\"; "
+                + "else " + rawRead + "; fi | gzip -dc | tar xof - -C " + RUNTIME_DIR + "; rc=$?; "
                 + "test -x " + RUNTIME_DIR + "/bin/sshd && test -x " + RUNTIME_DIR
                 + "/libexec/sshd-session || rc=9; "
                 + "[ \"$rc\" = 0 ] && echo " + RUNTIME_VER + " > " + RUNTIME_DIR
