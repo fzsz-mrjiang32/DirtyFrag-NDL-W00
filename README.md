@@ -70,7 +70,39 @@ cd app && ./build.sh
 
 ---
 
-## 1.3 变更（2026-12-28）：尝试 **init 上下文**（未真机验证）
+## 1.4 变更（2026-12-28）：v8 payload —— 把 `setenforce` 放进 init 窗口（未真机验证）
+
+1.3（`p_ctx=u:r:init:s0` + init 域交付）真机 **timeout**：patch 落地、hook 触发、guard 已建，
+但监听从未起来。三条独立死因见 `docs/LOADPOLICY.md §8`。
+
+1.4 不再动交付逻辑，改成在 **init 窗口**里写 `/sys/fs/selinux/enforce`：
+
+```
+region[0x00..0x8f]  loader 62B：openat(enforce,O_WRONLY) + write(fd,"0",1) + ret
+region[0x90..]      boot 12B(adr/sub/blr) + v6 机器码逐字节 + v6 字符串（p_cmd 缩短 12B）
+```
+
+判据变成 App 自动打印的一行：
+
+```
+[i] 通道上下文: 0 u:r:shell:s0 Permissive
+```
+
+域仍是 `shell`（这样 nc 才起得来），但 MAC 已经放行 → `dac_override`/`/data/data`/
+`rm /dev/df` 全部可用，Publish 也就顺理成章。另：检测到 Permissive 后用 iptables 把
+`:12345` 收紧成仅回环（重启失效）。
+
+工具：`exploit/mkloader.py`（手写 ARM64 编码 + capstone 反读，**不依赖外部汇编器**；自检当场
+抓到 `adr` immlo 位宽、`blr` Rn 位移两个编码 bug）、`tools/check_payload.py`（校验最终 APK 里
+的 loader/boot/v6 三段不变量，已并入 `app/build.sh` 第 8 步）。
+
+| 产物 | payload | 状态 |
+|---|---|---|
+| `mtroot-1.4-v8.apk` | init 窗口写 enforce | 本轮发布 |
+| `mtroot-1.3-lb/any.apk` | 字符串改 init（**真机 timeout**） | 已标失败，别用 |
+| `mtroot-1.2.apk` | v6 原样（shell 域，只能当 Shizuku+） | 回退用 |
+
+## 1.3 变更（2026-12-28）：尝试 **init 上下文**（真机 timeout，见上）
 
 发布两个变体（同包名同签名，可互相覆盖安装；**每次触发都要先重启**，`/dev/df` 是每 boot 一次性 guard）：
 
@@ -197,6 +229,8 @@ app/                         ⭐ MT Root（xyz.mrjiang32.mtroot）Android 工程
   assets/sshruntime.tar.gz  内置 OpenSSH 10.6p2 运行时（以 STORED 存入 APK）
   sshruntime/               sshd 二进制补丁说明、termux_auth_stub.S（替换 GPL-3.0 库）
   dist/xyz.mrjiang32.mtroot-1.2.apk       v6 payload（versionCode 3 / 1.2）
+  dist/xyz.mrjiang32.mtroot-1.4-v8.apk    ⭐ v8：init 窗口 setenforce（versionCode 5 / 1.4）
+  lib/arm64-v8a/libdfroot.v8.so           ⭐ v8 payload（exploit/mkloader.py 生成）
   dist/xyz.mrjiang32.mtroot-1.3-lb.apk    ⭐ v7-init + 回环监听（1.3）
   dist/xyz.mrjiang32.mtroot-1.3-any.apk   ⭐ v7-init + 0.0.0.0（1.3，关 WiFi 再用）
   dist/*.sha256                  发布产物校验值

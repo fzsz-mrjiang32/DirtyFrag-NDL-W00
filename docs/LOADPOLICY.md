@@ -211,34 +211,51 @@ ls -la /data/local/tmp/d/                   # 能建/能写 = shell_data_file �
 
 ---
 
-## 8. 实作 v1.3：不改指令，只改 payload 区里两个字符串
-
-本 PR 最终的产物（`exploit/mkinit.py`）没有走 §4 的 `load.o`。原因：**根本不需要新指令**。
+## 8. 已失败：v1.3 的"只改两个字符串"（真机 timeout）
 
 ```
-p_ctx "u:r:shell:s0"  ->  "u:r:init:s0\0"     同长度 12B（代码里 mov x2,#12 不用动）
-p_cmd "<nc ...44B>"   ->  "setenforce 0;nc -L -s 127.0.0.1 -p 12345 sh"   43B <= 44B
+[!] 启动失败：触发后 12345 无响应 … timeout: ERROR - check logcat & dmesg
 ```
 
-链路：init 主线程里 `setexeccon(u:r:init:s0)` → `execve /system/bin/sh -c "setenforce 0;nc ..."`
-→ `sh` 落在 **init 域** → `setenforce 0` 走 `/sys/fs/selinux/enforce` 写（init 有
-`kernel:security setenforce` + `selinuxfs:file write`）→ permissive → 同一个 sh 再起 `nc`
-（init 本来没有 `tcp_socket` 允许，但 permissive 下不再拦）→ 交付的是
-**`u:r:init:s0` 的 uid=0 通道**，`/data/data`、`rm /dev/df`、`mount`、`insmod` 之外的 DAC 全部通。
+原因三条，任一条都足以致命：
 
-判定只看一行（App 会自动打印）：
+1. `p_ctx` 换成 `u:r:init:s0` 只有 **11 字节**，而 shellcode 里 `mov x2, #12` 写死按 12 字节写，
+   多出的那个 `\0` 会进 `security_context_to_sid` 解析；
+2. **init 域没有 `tcp_socket` 允许** —— 交付的 sh 必须先 `setenforce 0` 才可能起 `nc`，
+   而 44B 的命令预算放不下 `绝对路径 + sh -i`；写 `setenforce 0;nc -s 127.0.0.1 …`
+   又依赖本机 toybox 的 `-s`；
+3. patch 落地区域正常、hook 正常触发、guard 已创建 → 本 boot 内不能重试。
+
+## 9. 实作 v1.4（v8 payload）：把 `setenforce` 放进 init 窗口，交付逻辑与 v6 一字不差
+
+`exploit/mkloader.py`（不依赖任何外部汇编器；keystone 在本环境直接段错误）：
 
 ```
-[i] 通道上下文: 0 u:r:init:s0 Permissive
+region[0x00..0x8f]  loader 62B：mov x0,#-100; mov x2,#1; mov x8,#56; adr x1,p_enf; svc;
+                              adr x1,p_zero; mov x8,#64; svc; ret
+                    → openat("/sys/fs/selinux/enforce",O_WRONLY) + write(fd,"0",1)
+region[0x90..]      boot 12B(adr x8,. / sub x8,x8,#0x90 / blr x8) + v6 机器码逐字节 + v6 字符串
 ```
 
-| 输出 | 含义 | 下一步 |
-|---|---|---|
-| `u:r:init:s0` + `Permissive` | 成功 | 直接用；用完重启 |
-| `u:r:shell:s0` + `Permissive` | setexeccon 到 init 被拒，但命令本身跑通（说明交付进程仍在 shell，`setenforce` 不会生效，实际会打印 Enforcing） | 回退 1.2/v6 |
-| `u:r:init:s0` + `Enforcing` | 转域成功但写 enforce 被拒（init 的 setenforce 被华为/荣耀裁掉或 `restorecon` 看门狗） | 走 Tier-2 `load_policy`（§3/§4） |
-| 12345 无响应 | `nc -s` 不被本机 toybox 支持，或 `/dev/df` 已用过 | 换 `-any` 变体；先重启 |
+三个值得记下来的点：
 
-风险与 §5 相同：**改动全部发生在 PID 1 主线程的执行流里**，不过这条路径只改了字符串常量、
-没有新增指令与栈操作，比 §4 的 `bl r/blr` 版本安全得多。仍然可能：`execve` 进 init 域后
-`sh` 的行为差异（PATH/env 继承 init）导致命令解析不同 —— 若两个变体都起不来，先怀疑这点。
+* **`x2` 全程保持 1**（openat 的 flags 与 write 的 len 相同，`svc` 不改参数寄存器），
+  所以 loader 既不需要额外 MOV，也不需要分支；openat 失败时 `write` 只会拿到 EBADF —
+  **不解引用任何可疑指针**，这是寄生在 PID 1 主线程里的生死线。
+* v6 代码整块平移 12B → 7 个 `adr` 的位移天然不变，**无需重定位**；
+  `p_cmd` 缩短 12B（去掉内层 `sh` 的 `/system/bin/`，走 init 的 PATH）刚好换来 boot 的空间。
+* 自检抓到我两个编码 bug：`adr` 的 immlo 只有 2 位（我按 3 位编码）、`blr` 的 Rn 在 bit9:5
+  （我写成 `<<16`，会解成 `blr x0` 直接跳飞 init）。**没有这套反向校验就不要往 PID 1 里塞指令。**
+
+判据（App 的 `probeContext()` 会自动打印）：
+
+```
+[i] 通道上下文: 0 u:r:shell:s0 Permissive
+```
+
+域仍然是 `shell`（v6 原样，不动它才起得来 nc），但 **SELinux 已经 permissive** ——
+于是 `dac_override`/`sys_*` 可用、`/data/data` 可读、`rm /dev/df` 可删、Publish 可用。
+若仍显示 `Enforcing`：`init` 的 `setenforce` 被荣耀额外拦（或被还原），此时走 §3/§4 的
+`load_policy` 路线，或退回 `mtroot-1.2`（v6，只能当 Shizuku 级用）。
+
+App 侧另加：检测到 Permissive 后用 `iptables` 把 `:12345` 收紧成仅回环（重启失效）。

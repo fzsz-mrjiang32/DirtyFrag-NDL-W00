@@ -23,10 +23,10 @@ mkdir -p build dist
 rm -rf build/*
 export LIB="$LIB"
 
-echo "[1/8] aapt2 compile (resources)   (payload: $LIB)"
+echo "[1/9] aapt2 compile (resources)   (payload: $LIB)"
 "$BT/aapt2" compile --dir res -o build/resources.zip
 
-echo "[2/8] aapt2 link (manifest + resources + assets)"
+echo "[2/9] aapt2 link (manifest + resources + assets)"
 "$BT/aapt2" link \
   --manifest AndroidManifest.xml \
   -I "$AJAR" \
@@ -36,16 +36,16 @@ echo "[2/8] aapt2 link (manifest + resources + assets)"
   -o build/base.apk \
   build/resources.zip
 
-echo "[3/8] javac"
+echo "[3/9] javac"
 find src -name '*.java' > build/sources.txt
 javac --release 11 -encoding UTF-8 -classpath "$AJAR" -d build/classes @build/sources.txt
 
-echo "[4/8] d8"
+echo "[4/9] d8"
 mkdir -p build/dex
 find build/classes -name '*.class' > build/classes.txt
 "$BT/d8" --lib "$AJAR" --min-api 31 --output build/dex @build/classes.txt
 
-echo "[5/8] add classes.dex + libdfroot.so"
+echo "[5/9] add classes.dex + libdfroot.so"
 python3 - <<'PY'
 import zipfile, os, shutil
 src = 'build/base.apk'
@@ -64,14 +64,17 @@ with zipfile.ZipFile(dst, 'a', zipfile.ZIP_DEFLATED) as z:
 print('  entries:', len(zipfile.ZipFile(dst).namelist()))
 PY
 
-echo "[6/8] zipalign + apksigner"
+echo "[6/9] zipalign + apksigner"
 "$BT/zipalign" -f -p 4 build/unsigned.apk build/aligned.apk
 "$BT/apksigner" sign --ks "$KS" --ks-pass pass:pwnpass --key-pass pass:pwnpass \
   --ks-key-alias pwn --out "$OUT" build/aligned.apk
 "$BT/apksigner" verify --print-certs "$OUT" | head -5
 
-echo "[7/8] 构建自检（复刻设备上的取条目逻辑 + 模拟被重压缩的安装包）"
+echo "[7/9] 构建自检（复刻设备上的取条目逻辑 + 模拟被重压缩的安装包）"
 python3 ../tools/check_apk.py "$OUT" --deflate-copy /tmp/mtroot_repacked_check.apk
 
-echo "[8/8] done: $OUT ($(stat -c%s "$OUT") bytes)"
+echo "[8/9] payload 区域校验（loader / boot / v6 代码三段不变量）"
+V="${PAYLOAD_V:-v8}"; python3 ../tools/check_payload.py "$OUT" "$V" || { echo "payload 校验失败" >&2; exit 1; }
+
+echo "[9/9] done: $OUT ($(stat -c%s "$OUT") bytes)"
 sha256sum "$OUT" | tee "$OUT.sha256"
