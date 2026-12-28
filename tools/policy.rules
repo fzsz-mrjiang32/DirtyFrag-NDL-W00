@@ -4,10 +4,10 @@
 # 想要一把梭：用 --permissive 开关（mkpolicy.sh 支持），会另外加 permissive shell。
 
 # --- 1) 让已有的 CapEff=000001ffffffffff 真正可用（AOSP neverallow appdomain 不带这些）---
-allow shell self capability2 (dac_override dac_read_search chown fowner fsetid net_admin net_raw sys_admin sys_module)
-allow shell self capability (net_bind_service)
-allow shell self process2 (grp)
-allow shell self capability (sys_ptrace)
+# 注意：CAP_DAC_OVERRIDE(1) / CHOWN(0) / FOWNER(2) / FSETID(3) / NET_ADMIN(12) / NET_RAW(13)
+#      SYS_ADMIN(21) / SYS_MODULE(16) / SYS_PTRACE(17) 都在低 32 位 → SELinux 类是 **capability**；
+# 高 32 位类才是 capability2（如 BPF、CHECKPOINT_RESTORE、PERFMON）。原来写成 capability2 是错的。
+allow shell self capability (dac_override dac_read_search chown fowner fsetid net_admin net_raw sys_admin sys_module sys_ptrace net_bind_service)
 
 # --- 2) 读应用私有目录（/data/data 是 system_data_file 的 0700 子目录）---
 allow shell system_data_file dir (search read open getattr)

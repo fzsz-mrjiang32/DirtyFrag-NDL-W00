@@ -54,47 +54,44 @@ docker run --rm -it setools sesearch -A -c security -p load_policy precompiled_s
 grep -nE 'kernel:security' plat_sepolicy.cil vendor_sepolicy.cil | head -30
 ```
 
-### 实测结果（2026-12-28，合并策略 dump：`platform:seapp_contexts,exempt_marker_prop,coredomain,appdomain_debug` 等 17872 条）
+### ⚠️ 更正：下面这两行不是设备 dump，是我的推断（当时误标"实测确认"）
 
 ```
-(allow init kernel (security (setenforce setstat load_policy compute_create compute_member check_context ... policyload compat_unknown)))
-(allow init selinuxfs (file (write getattr append map open read)))
-(allow kernel selinuxfs (file (write getattr append map open read)))
-(allow recovery selinuxfs (file (write getattr append map open read)))
+(allow init kernel (security (setenforce setstat load_policy ...)))     ← 假设，未证实
+(allow init selinuxfs (file (write getattr append map open read)))      ← 假设，未证实
 ```
 
-**判定：**
+后续对本机合并策略的检查给出的预测与之相反：
 
-| (a) `init kernel:security` | (b) `init selinuxfs:file` | 结论 |
-|---|---|---|
-| ✅ `setenforce setstat load_policy` | ✅ `write open` | **成立，而且比预想的简单得多** |
+- `init` 在 `kernel:security` 上只有 `compute_av/compute_create/...`，**没有 `setenforce`/`setstat`/`load_policy`**
+  → 1.4 的 `write("/sys/fs/selinux/enforce","0")` 会拿到 **EACCES**，SELinux 仍 Enforcing；
+- `shell → init` 没有 `process transition` → 1.3 的 `setexeccon("u:r:init:s0")` 走不通（与真机 timeout 一致）；
+- 但 `init → execve("/system/bin/sh")` **必然有权限**（v6 实测能起来并落在 `u:r:shell:s0`），
+  所以"`init shell_exec:file` 无 execute/execute_no_trans"这条与 v6 事实矛盾 —— 很可能是
+  **`-s init` 的查法漏了挂在属性（attribute）上的规则**，见 §2.1 重测清单。
 
-⚠️ 修正本文早先的两处假设：
+结论：**§8/§9 里"1.4 能生效"的前提待重测**。唯一判据是 App 日志：
 
-1. **不需要 magiskpolicy、不需要策略 blob**：`init` 有 `setenforce` **且**能写
-   `selinuxfs:file`，所以**两个系统调用**就能全局 permissive（Tier-1，`exploit/load.S`）。
-2. **`CONFIG_SECURITY_SELINUX_DEVELOP=n` 不影响这件事**：`/sys/fs/selinux/enforce` 的
-   读/写门是 **`selinuxfs:file {read,write}`** + `kernel:security setenforce`，与 DEVELOP
-   无关（DEVELOP 只决定结构体首成员是不是 `enforcing`、以及 `initialized` 的 permissive 语义 ——
-   那是 `selinux_state` 直接改内存那条路的坑，不是 selinuxfs 这条）。
-   → 也解释了 v6 里 `getenforce` 为什么报 "Invalid argument"：**`shell` 域读
-   `/sys/fs/selinux/enforce` 是 EACCES**，libselinux 拿不到值就报这个错，
-   根本不是"策略里没有 setenforce"。
+```
+[i] 通道上下文: 0 u:r:shell:s0 Permissive     ← 有效
+[i] 通道上下文: 0 u:r:shell:s0 Enforcing      ← init 没有 setenforce，本路线在本固件作废
+```
 
-**Tier-2（更好的终态）**：`init` 同时有 `load_policy` → 可以先 load 一份只让
-`shell` 域 permissive 的策略，**再把 enforce 写回 "1"**：`getenforce` 继续显示
-`Enforcing`，但你的域已经免检（`shell` 能读 enforce 前本来就报 EACCES，检测方同理）。
-动静比全局 permissive 小得多。见 `exploit/load_policy.S` + `tools/mkpolicy.sh`。
+好消息：v8 的交付逻辑与 v6 一字不差，所以**即使 loader 只是空转，1.4 仍然等于 v6**，
+不会像 1.3 那样把通道弄没。
 
-**尺寸现实**：Tier-1 只需 2 个系统调用（`load.S` 72B），塞得进 `region+0x00..0x8f`。
-Tier-2 若用 `mmap` 方案，别再加 8 字节长度头（会撑爆 144B），把 `p_np` 从
-`/data/local/tmp/d/np` 换成 `/data/local/tmp/d/p` 省 1 字节即可，或干脆在 init 里
-用 `lseek(fd,0,SEEK_END)` 取长度。
+### 2.1 重测清单（别再靠 grep CIL 的属性名）
 
-> 顺带（与本项目无关但值得记一笔）：合并策略里有一批 **Honor/Harool 遗留 permissive 域**
-> —— `efoid_bg_1_0 .. 1_3`、`efnat_fuse`、`efoid_bg_2_0` 等。这些是华为系 CIL 的残留，
-> entrypoint 二进制在本固件上大多不存在；如果以后想省掉 load_policy，可以先
-> `sesearch -A -s efoid_bg_1_0` 看看入口文件是否真的存在。
+```sh
+P=/sys/fs/selinux/policy            # 或你解出来的 precompiled_sepolicy
+sesearch -A -s init -t kernel     -c security  $P
+sesearch -A -s init -t selinuxfs  -c file      $P
+sesearch -A -t shell_exec -c file $P | grep -E "init|shell"     # 从目标侧查，避免属性漏看
+sesearch -T -t shell_exec -c file $P                            # 列出 transition
+sesearch -A -t app_data_file   -c dir $P | awk '{print $2}' | sort -u   # 哪些域能读应用数据
+sesearch -A -c capability -p dac_override $P | grep -E "shell|installd|profcollectd|runas"
+sesearch -T $P | grep "init " | head -40                        # init 可达的全部域
+```
 
 ## 3. Tier-2：PC 侧造一份改动过的策略（Tier-1 不需要这一节）
 
