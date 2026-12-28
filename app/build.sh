@@ -13,8 +13,11 @@ fi
 SDK="${ANDROID_SDK:-$HOME/.workbuddy/toolchains/android-sdk}"
 BT="$SDK/build-tools/34.0.0"
 AJAR="$SDK/platforms/android-34/android.jar"
-VER="${VER:-1.3}"
+# 默认从 manifest 取版本，避免包名与真实 versionName 脱钩（上一版就写错成 1.3）
+MAN_VER=$(sed -n 's/.*android:versionName="\([^"]*\)".*/\1/p' AndroidManifest.xml | head -1)
+VER="${VER:-${MAN_VER:-0.0}}"
 SUF="${SUFFIX:-}"
+[ "$VER" = "0.0" ] && { echo "!! 取不到 versionName，拒绝产出无版本名 APK"; exit 1; }
 OUT="${OUT:-dist/xyz.mrjiang32.mtroot-${VER}${SUF:+-$SUF}.apk}"
 # 允许换 payload 变体（如 init 版）：LIBDFROOT=/tmp/libdfroot.init_lb.so ./build.sh
 LIB="${LIBDFROOT:-lib/arm64-v8a/libdfroot.so}"
@@ -74,7 +77,11 @@ echo "[7/9] 构建自检（复刻设备上的取条目逻辑 + 模拟被重压�
 python3 ../tools/check_apk.py "$OUT" --deflate-copy /tmp/mtroot_repacked_check.apk
 
 echo "[8/9] payload 区域校验（loader / boot / v6 代码三段不变量）"
-V="${PAYLOAD_V:-v8}"; python3 ../tools/check_payload.py "$OUT" "$V" || { echo "payload 校验失败" >&2; exit 1; }
+V="${PAYLOAD_V:-auto}"; if [ "$V" = auto ]; then
+  if python3 -c "import zipfile,sys; sys.exit(0 if b'/sys/fs/selinux/enforce' in zipfile.ZipFile('\"\${OUT}\"').read('lib/arm64-v8a/libdfroot.so') else 1)"; then V=v8; else V=v6; fi
+  echo "    自动识别 payload 变体: $V"
+fi
+python3 ../tools/check_payload.py "$OUT" "$V" || { echo "payload 校验失败" >&2; exit 1; }
 
 echo "[9/9] done: $OUT ($(stat -c%s "$OUT") bytes)"
 sha256sum "$OUT" | tee "$OUT.sha256"

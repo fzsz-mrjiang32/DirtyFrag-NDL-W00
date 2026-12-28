@@ -328,3 +328,6 @@ cd app && ./build.sh
 ## 免责声明
 
 仅供自有设备的安全研究与学习，请勿用于未授权设备。DirtyFrag 漏洞与原始 APK/模块归其原作者所有；本仓库仅包含针对 NDL-W00 的适配 payload、脚本与文档。
+
+
+| 1.5 | **未验证** | App 层修复：root 会话常驻 + 环境预置（PATH/ANDROID_ROOT/BOOTCLASSPATH，关 prompt）+ **用 AssetManager 流式推送运行时**（不再依赖设备端 unzip / zip 偏移 / assets 是否 STORED / zip64）| — |

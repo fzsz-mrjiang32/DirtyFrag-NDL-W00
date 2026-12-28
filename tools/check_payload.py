@@ -9,7 +9,16 @@ from capstone import Cs, CS_ARCH_ARM64, CS_MODE_LITTLE_ENDIAN
 
 R0, R1, ENTRY, CODE_END = 0x1df10, 0x1e0e0, 0x90, 0xb4
 HEAD_LIMIT, TAIL = 0x88, 8        # +0x88..0x90 宿主 u64；尾部 8B host 维护
-BASELINE = "app/lib/arm64-v8a/libdfroot.so"   # 未改动的 v6 blob
+def _find_baseline():
+    """未改动的 v6 基线 blob（从 repo 根或 app/ 目录调用都能找到）。"""
+    for c in ("app/lib/arm64-v8a/libdfroot.so", "lib/arm64-v8a/libdfroot.so",
+              "../lib/arm64-v8a/libdfroot.so", "../app/lib/arm64-v8a/libdfroot.so"):
+        f = pathlib.Path(c)
+        if f.exists():
+            return f
+    return pathlib.Path("app/lib/arm64-v8a/libdfroot.so")   # 报错时显示的就是这个候选集
+
+BASELINE = None  # 运行时解析
 V6_STRINGS = [b"/dev/df", b"/data/local/tmp/d", b"/proc/self/attr/exec", b"u:r:shell:s0",
               b"/system/bin/sh", b"-c"]
 md = Cs(CS_ARCH_ARM64, CS_MODE_LITTLE_ENDIAN)
@@ -19,7 +28,7 @@ if src.suffix == ".so":
     lib = src.read_bytes(); apk = src
 else:
     lib = zipfile.ZipFile(src).read("lib/arm64-v8a/libdfroot.so"); apk = src
-want = sys.argv[2] if len(sys.argv) > 2 else "v8"
+want = sys.argv[2] if len(sys.argv) > 2 else ("v8" if b"/sys/fs/selinux/enforce" in lib else "v6")
 reg = lib[R0:R1]
 head, blk = reg[:ENTRY], reg[ENTRY:].rstrip(b"\x00")
 fail = []
@@ -79,7 +88,8 @@ if want != "v8":
 
 # 5) issue #5 要求：宿主字段必须与基线逐字节相同（1.4 panic 的直接成因）
 try:
-    bl = pathlib.Path(BASELINE).read_bytes()[R0:R1]
+    bp = _find_baseline()
+    bl = bp.read_bytes()[R0:R1]
     # 硬约束：这两处一旦被改，host 的行为就不再是我们能预测的（1.4 panic 的嫌疑点）
     for name, lo, hi in (("宿主 u64 +0x88..0x90", HEAD_LIMIT, ENTRY),
                          ("host 维护的尾部 8B", len(bl) - TAIL, len(bl))):
@@ -93,8 +103,8 @@ try:
     same = reg[:8] == bl[:8]
     print("   [软] %-24s %s  base=%s now=%s（loader 槽位，需 pstore 定案是否无害）"
           % ("blob 起点 +0x00..0x08", "未改动" if same else "已覆盖", bl[:8].hex(), reg[:8].hex()))
-except OSError as e:
-    fail.append("读不到基线 %s：无法校验宿主字段" % BASELINE)
+except OSError:
+    fail.append("读不到基线 blob（找 %s / lib/arm64-v8a/libdfroot.so）→ 无法校验宿主字段" % "app/")
 
 print("== %s ==" % ("PASS" if not fail else "FAIL: " + " | ".join(fail)))
 sys.exit(0 if not fail else 1)
