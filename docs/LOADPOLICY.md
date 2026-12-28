@@ -1,3 +1,45 @@
+# 任意读写之后的 SELinux：本机的最终结论是**运行时关不掉**
+
+> ⛔ **§0 定论（源码级，2026-12-28）**
+>
+> `aosp-mirror/kernel_common android13-5.15-lts: security/selinux/selinuxfs.c`
+>
+> ```c
+>  137: #ifdef CONFIG_SECURITY_SELINUX_DEVELOP
+>  138: static ssize_t sel_write_enforce(...)     // 写实现只在这个 config 下存在
+>  194: #else
+>  195: #define sel_write_enforce NULL            // 非 DEVELOP 内核：enforce 节点没有 .write
+>  631: avc_has_perm(..., SECCLASS_SECURITY, SECURITY__LOAD_POLICY, ...)   # 写 load 不看 config
+> ```
+>
+> `platform/system/sepolicy android14-release`
+>
+> ```
+> public/domain.te:379:  neverallow * kernel:security load_policy;    ← 运行期谁都不可重载策略
+> public/domain.te:385:  neverallow * kernel:security setenforce;      ← 运行期谁都不可改 enforcing
+> public/kernel.te:55:   allow kernel selinuxfs:file write;            ← 仅 kernel 域可写 selinuxfs 文件
+> public/domain.te:246:  allow domain selinuxfs:dir search; + getattr  ← 普通域只能 search/getattr
+> ```
+>
+> 于是本机成立的话是：
+>
+> 1. **`write("/sys/fs/selinux/enforce","0")` 在任何域都必然失败**——`neverallow *` 使任何 allow 都不可能存在；
+>    若非 DEVELOP 内核，甚至连 `.write` 都不存在（这正好解释 v6 里 `setenforce 0` 报的
+>    `Invalid argument` = `-EINVAL`；我当时把这条解释成"读不到值"是错的）。
+> 2. **§3/§4 的 `load_policy` 方案（写 `/sys/fs/selinux/load` 注入 permissive shell，再回写
+>    `enforce=1`）同样作废**：`neverallow * kernel:security load_policy`，运行期不存在合法重载路径
+>    （开机那次是 init 在 `selinux_initialized()==false` 时做的）。
+>    → 结论：`exploit/load_policy.S`、`payload_v7.S` 的 Tier-1/Tier-2、以及为它准备的
+>    `mkloader.py` v9 loader **全部不再有存在意义**，我不会拿它们去占用真机试错次数。
+> 3. 因此**唯一还能走的方向是 §11：把交付进程放进一个本来就 permissive / 本来就有权的域**
+>    （`(typeattribute X permissive)` 与 allow 规则不受上面两条 neverallow 约束，
+>    荣耀自己留了一批这种域），这是"绕过判定"，不是"关掉开关"。
+>
+> 下面 §1~§10 是当时的推导过程，保留作为记录；凡涉及"能关 enforce / 能 load_policy"的判断，
+> 一律以本 §0 为准。
+
+---
+
 # 下一道门：从 **init 域**用 `load_policy` 改动静策略（不装模块）
 
 > 状态：**设计 + 脚手架，未经真机验证**。v6 的 `uid=0 / u:r:shell:s0` 实测结论不变。
@@ -35,7 +77,7 @@ AOSP 对它的约束是 `neverallow { domain -init -recovery } kernel:security l
 `setenforce`）。**诊断报告里 "无 SELINUX_DEVELOP / 策略无 setenforce" 这条结论是站在
 `u:r:shell:s0` 测出来的（见 `docs/log_evidence.txt` L40–45），属于无效测试。**
 
-## 2. 先做验证，再写一行 shellcode（全部离线/PC 侧，5 分钟）
+## 2. 先做验证（⚠️ 已被 §0 取代：结论是没有任何域具备这两条权限），再写一行 shellcode（全部离线/PC 侧，5 分钟）
 
 用仓库已有的 `precompiled_sepolicy` / `plat_sepolicy.cil` / `vendor_sepolicy.cil`。
 
@@ -250,7 +292,7 @@ patch 目标/长度 → 经 ESP 页缓存原语写到错误位置 → **kernel p
    又依赖本机 toybox 的 `-s`；
 3. patch 落地区域正常、hook 正常触发、guard 已创建 → 本 boot 内不能重试。
 
-## 9. 实作 v1.4（v8 payload）：把 `setenforce` 放进 init 窗口，交付逻辑与 v6 一字不差
+## 9. 实作 v1.4（v8 payload）（⚠️ 前提不存在 + 引起 panic，见 §0/§7.5）：把 `setenforce` 放进 init 窗口，交付逻辑与 v6 一字不差
 
 `exploit/mkloader.py`（不依赖任何外部汇编器；keystone 在本环境直接段错误）：
 
