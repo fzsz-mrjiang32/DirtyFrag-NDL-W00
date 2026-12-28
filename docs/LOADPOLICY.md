@@ -1,5 +1,33 @@
 # 任意读写之后的 SELinux：本机的最终结论是**运行时关不掉**
 
+## ⚠️ 本文档的定论已按 device kernel config 重写（见 `docs/kernel-images-analysis.md`）
+
+本节多处写着"`CONFIG_SECURITY_SELINUX_DEVELOP=n` ⇒ `struct selinux_state` 没有 `enforcing`
+字段、`sel_write_enforce` 是 NULL"。**这是错的。** 从 `boot.img` 里解出的真实 config 是：
+
+```
+CONFIG_SECURITY_SELINUX_DEVELOP=y        ← 字段存在，sel_write_enforce 存在
+CONFIG_SECURITY_SELINUX_BOOTPARAM 未设置  ← 不能用 androidboot.enforcing / enforcing=0
+CONFIG_SECURITY_SELINUX_DISABLE   未设置  ← 不能整体 disable
+```
+
+所以定论要这样修正（**结论不变，因果链变**）：
+
+| 说法 | 修正后 |
+|---|---|
+| "非 DEVELOP 内核里 enforce 节点根本没有 `.write`" | **不成立**：`.write` 在。真机 `setenforce 0` 报 `Invalid argument` 的确切成因**我未验证**（`avc_has_perm` 失败应给 `-EACCES`；`-EINVAL` 只来自 `*ppos != 0` 或 `sscanf` 失败），**不要再把 EINVAL 当'节点不存在'的证据** |
+| "`struct selinux_state` 里没有 `enforcing`，写它是空操作" | **不成立**：字段在。DFRoot 那招 `enforcing=false` 在这台机器上**结构上可行**，缺的只是"能改内核内存" |
+| "运行时关 SELinux 不可能" | **仍然成立，但理由只剩策略层**：本机合并 CIL 里 `kernel:security` **0 条 `setenforce/setstat/load_policy` 授权**（AOSP `public/domain.te` 也是 `neverallow * kernel:security {setenforce load_policy}`），加上 `SECURITY_SELINUX_DISABLE` 未开 |
+| "1.4 的 loader 顶多返回 EACCES，不可能 panic" | **不成立**：panic 的真实来源是宿主 `+0x88` 字段被覆盖导致 patch 目标算歪（见 §7.5），与 setenforce 无关 |
+
+**净结果**：运行时"关掉"SELinux 依然不可能（没有授予，也没有 disable 通道）；
+但**一旦拿到内核写**，`enforcing` 这个字节本身就是可用目标——这反而让"内核写 → 关 MAC"这条路线
+比我原先描述的更容易（不必非去改 `permissive_map` 位图）。内核写候选见
+`docs/kernel-images-analysis.md` 与 issue #3。
+
+---
+
+
 > ⛔ **§0 定论（源码级，2026-12-28）**
 >
 > `aosp-mirror/kernel_common android13-5.15-lts: security/selinux/selinuxfs.c`

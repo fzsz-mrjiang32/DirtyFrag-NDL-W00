@@ -70,6 +70,19 @@ cd app && ./build.sh
 
 ---
 
+## ⚠️ 当前有效状态（2026-12-28 收工）
+
+| 版本 | payload | 真机结果 | 发布状态 |
+|---|---|---|---|
+| 1.2 | v6（原样） | 可用（仅 shell） | 已发布 |
+| 1.3 | 头部改 `p_ctx=u:r:init:s0` | `timeout`，无监听 | 预发布，正文已标注失败 |
+| 1.4 | 区域头部放 loader 写 enforce | **kernel panic → 重启** | **draft=true，不下发** |
+| #1 定论 | — | 运行时关 SELinux 不可能（依据已从 config/证据修正） | issue #2 |
+| 内核写候选 | — | 离线分析：143204 强烈指向未回补 | issue #3、`docs/kernel-images-analysis.md` |
+
+**建议**：需要 /data/data 时用 v6 + `run-as`（自家 debuggable 包）这条零改动路线；
+在拿到内核写之前，不要再发任何占用 patch 区域头部的 payload。
+
 ## 1.4 变更（2026-12-28）：v8 payload —— 把 `setenforce` 放进 init 窗口（未真机验证）
 
 1.3（`p_ctx=u:r:init:s0` + init 域交付）真机 **timeout**：patch 落地、hook 触发、guard 已建，
