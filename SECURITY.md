@@ -49,6 +49,19 @@ FNV-1a 是**非加密哈希**：无盐、可预测、64 位碰撞在秒级字典
 - 至少把 `etc/pw` 的比较改成**恒定时间 + 每次启动重新生成的随机口令**（现在的 12 位随机
   口令 + 64 位哈希，等于给字典攻击开了门）。
 
+### 「停止 root 通道」（MT Root 1.6+，App 层，未设备上验证）
+
+1.6 加了显式停止入口：向已有 root 会话发
+
+```
+pkill -f 'nc -L -p 12345'; sleep 0.3; pgrep -f 'nc -L -p 12345' || echo __STOPPED__
+```
+
+要点：**必须 `pkill -f` 匹配监听进程自身**（`nc -L` 的 argv），按名字杀不到；且**不假设成功**，
+用 `pgrep` 复查后再报。副作用：杀掉后该 boot 内通常**无法再次启动监听**（`nc -L` 无
+`SO_REUSEADDR`，地址处于 TIME_WAIT），想再接就得重启 —— 日志里会这样提示。
+注意 `exploit/payload.S` 本身未改（`0.0.0.0` + 无鉴权仍是 P0-1，绑回环要等 v7 类改动上机）。
+
 ## 2. 分发物与密钥
 
 - `exploit/signing/pwn.jks`、`app/signing/pwn.jks`（别名/口令都写在 README 和 build.sh 里）

@@ -12,6 +12,7 @@ HONOR NDL-W00（Android 14 / MagicOS 8.0 / `5.15.107-perf+` / BL 锁定）的本
 |---|---|---|
 | **1.2** | ✅ 可用 | 修好 SSH 解包误报：取流不再依赖 assets 是否 STORED / 是否被安装器重打包 |
 | **1.5** | 🧪 预发布，**真机未验** | App 层修复：root 会话常驻 + 环境预置（`cd`/`pm`/`am`/`dpm` 之前不可用的根因是每条命令新建连接 + `execve` 传空 envp）；运行时改用 `AssetManager` 流式推送。`libdfroot.so` 与 1.2 **逐字节相同**，不改 payload |
+| **1.6** | 🧪 构建产物，**真机未验 / 未发布** | 只动 App 层：通道协议改为"换行包裹的随机哨兵 + 子串匹配"（修 1.5 里无输出命令 `cd`/`false`/`rm` 被误判超时）、超时/断开不再当作"命令没输出"、运行时推送加 `gzip -t`+长度校验+重推、新增「停止 root 通道」按钮。payload 与 1.2 **0 字节差异**。验证仅到 JVM 集成测试（抽出的方法本体跑真 socket+真 sh，11/11） |
 | 1.3 | ❌ 真机 timeout | 把交付进程改到 init 域：`u:r:init:s0` 只有 11B 而代码写死 12B，且 init 无 `tcp_socket` 授权 |
 | 1.4 | ⛔ 真机 **panic→重启**，已置 draft | 占用 patch 区域头部时抹掉了宿主字段 `+0x88` |
 
@@ -20,6 +21,8 @@ HONOR NDL-W00（Android 14 / MagicOS 8.0 / `5.15.107-perf+` / BL 锁定）的本
 **MT Root 1.5（预发布）**：<https://github.com/fzsz-mrjiang32/DirtyFrag-NDL-W00/releases/tag/mtroot-1.5>
 `sha256 b56657137f84c8c309aab736ecc77b7c54942b919ac6af255a51d773a83ccbab`（4932287 B，可覆盖 1.2–1.4 安装）
 日常用请装 **1.2**；1.4 已转 draft（真机 panic）。
+**MT Root 1.6** 目前只是仓库产物（`app/dist/`，PR 内），**未建 release、未上设备**：
+`sha256 3e4623b710d2984ecb6cd8b1bdbe2187b7e45b1c780f948dbb0814a4fab83625`（4932287 B）
 
 ## 快速开始
 

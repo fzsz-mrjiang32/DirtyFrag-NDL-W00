@@ -5,12 +5,17 @@
 #      构建后强制跑 tools/check_apk.py 自检（含"被安装器重压缩"场景）
 set -euo pipefail
 cd "$(dirname "$0")"
-if [ -x "$HOME/.workbuddy/toolchains/jdk-21/bin/javac" ]; then
-  export JAVA_HOME="$HOME/.workbuddy/toolchains/jdk-21"
-  export PATH="$JAVA_HOME/bin:$PATH"
-fi
+# 工具链位置按环境不同，逐个探测；找不到就明确报错（不要静默走到半路再崩）
+for cand in "$HOME/.workbuddy/toolchains/jdk-21" /home/user/tc/jdk "${JAVA_HOME:-}" /usr/lib/jvm/default-java; do
+  if [ -n "$cand" ] && [ -x "$cand/bin/javac" ]; then export JAVA_HOME="$cand"; break; fi
+done
+[ -x "${JAVA_HOME:-}/bin/javac" ] || { echo "!! 找不到 javac（设 JAVA_HOME 后重试）" >&2; exit 1; }
+export PATH="$JAVA_HOME/bin:$PATH"
 
-SDK="${ANDROID_SDK:-$HOME/.workbuddy/toolchains/android-sdk}"
+for cand in "${ANDROID_SDK:-}" "$HOME/.workbuddy/toolchains/android-sdk" /home/user/tc/sdk "$HOME/Android/Sdk"; do
+  if [ -n "$cand" ] && [ -x "$cand/build-tools/34.0.0/aapt2" ]; then SDK="$cand"; break; fi
+done
+[ -n "${SDK:-}" ] || { echo "!! 找不到 Android build-tools 34.0.0（设 ANDROID_SDK 后重试）" >&2; exit 1; }
 BT="$SDK/build-tools/34.0.0"
 AJAR="$SDK/platforms/android-34/android.jar"
 # 默认从 manifest 取版本，避免包名与真实 versionName 脱钩（上一版就写错成 1.3）
@@ -78,7 +83,8 @@ python3 ../tools/check_apk.py "$OUT" --deflate-copy /tmp/mtroot_repacked_check.a
 
 echo "[8/9] payload 区域校验（loader / boot / v6 代码三段不变量）"
 V="${PAYLOAD_V:-auto}"; if [ "$V" = auto ]; then
-  if python3 -c "import zipfile,sys; sys.exit(0 if b'/sys/fs/selinux/enforce' in zipfile.ZipFile('\"\${OUT}\"').read('lib/arm64-v8a/libdfroot.so') else 1)"; then V=v8; else V=v6; fi
+  # 用环境变量传路径，别再在 python 字符串里嵌 \$OUT（那会变成字面量 '${OUT}'）
+  if OUT_PATH="$OUT" python3 -c "import os,zipfile,sys; so=zipfile.ZipFile(os.environ['OUT_PATH']).read('lib/arm64-v8a/libdfroot.so'); sys.exit(0 if b'libselinux' in so or so[0x1df10+0x88:0x1df10+0x90]==bytes(8) else 1)"; then V=v8; else V=v6; fi
   echo "    自动识别 payload 变体: $V"
 fi
 python3 ../tools/check_payload.py "$OUT" "$V" || { echo "payload 校验失败" >&2; exit 1; }
