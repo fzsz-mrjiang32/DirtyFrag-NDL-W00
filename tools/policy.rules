@@ -1,0 +1,39 @@
+# v7 注入规则（tools/mkpolicy.sh 的输入；一行一条，magiskpolicy 语法）
+#   allow <src> <tgt> <class> (<perms>)
+# 原则：只补"读 /data/data + 用满已有 caps"所需的最小集。
+# 想要一把梭：用 --permissive 开关（mkpolicy.sh 支持），会另外加 permissive shell。
+
+# --- 1) 让已有的 CapEff=000001ffffffffff 真正可用（AOSP neverallow appdomain 不带这些）---
+# 注意：CAP_DAC_OVERRIDE(1) / CHOWN(0) / FOWNER(2) / FSETID(3) / NET_ADMIN(12) / NET_RAW(13)
+#      SYS_ADMIN(21) / SYS_MODULE(16) / SYS_PTRACE(17) 都在低 32 位 → SELinux 类是 **capability**；
+# 高 32 位类才是 capability2（如 BPF、CHECKPOINT_RESTORE、PERFMON）。原来写成 capability2 是错的。
+allow shell self capability (dac_override dac_read_search chown fowner fsetid net_admin net_raw sys_admin sys_module sys_ptrace net_bind_service)
+
+# --- 2) 读应用私有目录（/data/data 是 system_data_file 的 0700 子目录）---
+allow shell system_data_file dir (search read open getattr)
+allow shell system_data_file file (read open getattr map)
+allow shell app_data_file dir (search read open getattr)
+allow shell app_data_file file (read open getattr map)
+
+# --- 3) 写自己的运行时（v6 里 shell_data_file:file write 被拒 -> 只能靠 777 子目录）---
+allow shell shell_data_file dir (create write add_name remove_name search read open getattr setattr)
+allow shell shell_data_file file (create write read open getattr setattr unlink rename map execute execute_no_trans)
+allow shell shell self process noattribution
+
+# --- 4) pty（ssh 交互所需）；本机 toybox/sshd 若报失败再补 ---
+allow shell devpts:chr_file (read write getattr setattr)
+allow shell devpts:dir search
+
+# --- 5) 起进程 / 读别的进程：把 v6 已经在用但靠运气的项目写成显式规则 ---
+allow shell untrusted_app file (read open getattr map)
+allow shell untrusted_app_27 dir search
+allow shell isolated_app file (read open getattr)
+allow shell domain dir (search read open getattr)
+
+# --- 6) adb forward 通道（v7 的 nc 只绑 127.0.0.1）---
+allow shell self tcp_socket { create bind listen accept read write getopt setopt }
+allow shell node udp_socket node_bind
+allow shell port tcp_socket name_bind
+
+# 校验（应至少命中上面这些）：
+#   sesearch -A -s shell -t system_data_file -c dir new_policy

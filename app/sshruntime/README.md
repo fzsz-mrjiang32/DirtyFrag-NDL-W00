@@ -99,5 +99,27 @@ tar --owner=0 --group=0 --numeric-owner -czf ../../assets/sshruntime.tar.gz \
 # 注意 run/ 必须为空目录；属主写 0:0 后 root shell 解包时无需 chown
 ```
 
-`app/build.sh` 的 `aapt2 link` 带 `-0 gz`，保证 `assets/sshruntime.tar.gz` 在 APK 内
-以 STORED 保存（`MainActivity.findStoredEntry()` 依赖这一点）。
+`app/build.sh` 的 `aapt2 link` 带 `-0 gz`，让 `assets/sshruntime.tar.gz` 在 APK 内以
+STORED 保存——**1.2 起这只是备选路径的前提**：
+
+- **主路径（1.2 新增）**：root shell 执行 `/system/bin/unzip -p base.apk assets/sshruntime.tar.gz | gzip -dc | tar xof -`，
+  STORED / DEFLATE 都能读；
+- **备路径**：`MainActivity.findStoredEntry()` 解析 zip 中央目录拿 `{偏移, 大小}` 后
+  `tail -c +N | head -c M`（`/system/bin/unzip` 不可用时才走）。
+
+1.1 只有备路径，所以**经 MT 管理器安装 / 应用克隆（隐私空间）重打包**（assets 被重新压缩、
+条目偏移变化）时必然失败并报 “未找到未压缩的 assets”。因此：
+
+> **请用 `adb install` 安装原始 APK**。安装包一旦被第三方工具重打包，1.2 虽然还能解包，
+> 但 `lib/arm64-v8a/libdfroot.so` 的页缓存补丁常量可能已对不上，提权会失效。
+
+构建后用 `tools/check_apk.py` 自检（它会同时模拟“被重压缩”的副本，验证两条路径）。
+
+## 绕开 APK 解析的另一条路（推荐排障时先用）
+
+```sh
+adb push app/assets/sshruntime.tar.gz /data/local/tmp/sshruntime.tar.gz
+```
+
+1.3 的 `deployRuntime()` 会**优先** `cat` 这个文件（其次 `unzip -p`、最后才是 zip 偏移法），
+所以只要 root 通道能起来、这个文件在，Publish 就能成，与打包/安装方式完全无关。

@@ -59,7 +59,8 @@ import java.util.concurrent.Executors;
  *     the random password shown in the SSH info card
  *   - live log + command box that sends lines to the root shell
  *
- * Root shell backend is the payload v6 nc listener on 127.0.0.1:12345
+ * Root shell backend: payload v7-init delivers an **init-domain** shell that runs
+ * `setenforce 0` first, then the nc listener on 12345 (v6 fell into u:r:shell:s0)
  * (uid=0, u:r:shell:s0).  The bundled OpenSSH runtime is shipped inside the
  * APK as an uncompressed asset (assets/sshruntime.tar.gz); the root shell
  * copies its bytes straight out of base.apk and extracts them to
@@ -73,6 +74,8 @@ public class MainActivity extends Activity {
     private static final int SSH_PORT = 2222;
     private static final String RUNTIME_DIR = "/data/local/tmp/d";
     private static final String RUNTIME_VER = "2";
+    /** adb push 到这里的运行时包优先于 APK 内条目（绕开全部 zip 解析） */
+    private static final String STAGED_RUNTIME = "/data/local/tmp/sshruntime.tar.gz";
     private static final String PW_CHARS =
             "abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
@@ -365,7 +368,7 @@ public class MainActivity extends Activity {
             statusView.setText("● Root 在线 · SSH 已发布 0.0.0.0:" + SSH_PORT);
             statusView.setTextColor(C_BLUE);
         } else if (rootOnline) {
-            statusView.setText("● Root 在线（127.0.0.1:" + ROOT_PORT + "）· SSH 未启动");
+            statusView.setText("● Root 在线（:" + ROOT_PORT + "）· SSH 未启动");
             statusView.setTextColor(C_GREEN);
         } else {
             statusView.setText("○ Root 未就绪 · 点上方按钮触发 DirtyFrag");
@@ -399,8 +402,19 @@ public class MainActivity extends Activity {
                     appendLog("[!] root shell 不在线，先点「一键获取 Root」");
                     return;
                 }
-                String out = rootExec(cmd, 30000).trim();
-                appendLog(out.isEmpty() ? "(无输出)" : out);
+                String send = cmd;
+                if (cmd.matches("^(cd|export|set|alias|unset)\b.*")) send = cmd + "\npwd"; // 这些本来不产生输出
+                String out = rootExec(send, 30000);
+                String trim = out.trim();
+                if (trim.isEmpty()) {
+                    // (no output) 有两种情况：命令本身就该无输出（cd/export/…），或找不到命令
+                    String first = cmd.trim().split("[ \t;|&]+", 2)[0];
+                    String probe = rootExec("command -v " + first + " >/dev/null 2>&1 && echo __HAVE__ || echo __MISS__", 5000).trim();
+                    trim = "__MISS__".equals(probe) ? ("(无输出，且命令不存在: " + first + ")")
+                                                    : ("(无输出 — 可能本来就不产生输出；当前目录: "
+                                                       + rootExec("pwd", 4000).trim() + ")");
+                }
+                appendLog(trim.isEmpty() ? "(无输出)" : trim);
             } catch (Throwable t) {
                 appendLog("[!] " + t.getMessage());
             }
@@ -459,7 +473,7 @@ public class MainActivity extends Activity {
         bg.execute(() -> {
             try {
                 ensureRoot();
-                appendLog("[+] root shell 就绪（uid=0 · u:r:shell:s0）");
+                appendLog("[+] root shell 就绪（域/SELinux 状态见上一行「通道上下文」）");
             } catch (Throwable t) {
                 appendLog("[!] " + t.getMessage());
             }
@@ -543,16 +557,44 @@ public class MainActivity extends Activity {
     }
 
     private void ensureRoot() throws Exception {
-        if (rootOnline()) return;
+        if (rootOnline()) { probeContext(); return; }
         appendLog("[*] 触发 DirtyFrag（libdfroot.so）…");
         String out = triggerExploit();
         appendLog("[*] exploit: " + out.replace('\n', ' ').trim());
         long end = SystemClock.uptimeMillis() + 15000L;
         while (SystemClock.uptimeMillis() < end) {
-            if (rootOnline()) return;
+            if (rootOnline()) { probeContext(); return; }
             Thread.sleep(300);
         }
-        throw new IOException("触发后未检测到 root shell 12345（若本次开机已触发过，需重启设备）");
+        throw new IOException("触发后 12345 无响应。可能原因："
+                + "\n  1) 本次开机已触发过（/dev/df 是每 boot 一次性 guard）→ 重启后再试；"
+                + "\n  2) loopback 变体的 nc 需要本机 toybox 支持 -s → 换 any 变体积；"
+                + "\n  3) init 转域被策略拒绝（entrypoint/transition）→ 回退 v6 shell 包"
+                + "（logs 里 id -Z 是判定依据）");
+    }
+
+    /** 打印交付进程的真实上下文：v8 期望 `0 u:r:shell:s0 Permissive` */
+    private void probeContext() {
+        try {
+            String d = rootExec("id -u; id -Z; getenforce 2>&1 | head -1", 4000);
+            appendLog("[i] 通道上下文: " + d.replace('\n', ' ').trim());
+            if (d.contains("Permissive")) hardenListener();
+        } catch (Exception ignored) { }
+    }
+
+    /**
+     * permissive 之后才有机会：把 root 通道收紧成仅回环（v6 的 nc 绑的是 0.0.0.0）。
+     * 规则只作用于该 dport，且重启即失效；失败不致命，只记录。
+     */
+    private void hardenListener() {
+        try {
+            String r = rootExec("for B in iptables ip6tables; do command -v $B >/dev/null 2>&1 && "
+                    + "$B -I INPUT -p tcp --dport " + ROOT_PORT + " -i lo -j ACCEPT 2>&1 && "
+                    + "$B -I INPUT -p tcp --dport " + ROOT_PORT + " ! -i lo -j DROP 2>&1; done; echo __GUARD__", 8000);
+            appendLog(r.contains("__GUARD__")
+                    ? "[i] 已把 :" + ROOT_PORT + " 限制为仅回环（iptables，重启失效）"
+                    : "[!] 通道收紧未完成，仍可能监听所有网卡：" + r.replace('\n', ' ').trim());
+        } catch (Exception ignored) { }
     }
 
     private void startPublishSsh() throws Exception {
@@ -607,6 +649,53 @@ public class MainActivity extends Activity {
                 + "rm -f " + RUNTIME_DIR + "/run/sshd.pid; echo __STOP__", 5000);
     }
 
+    /**
+     * 把 assets/<name> 送进设备的 devPath。
+     * 用 AssetManager.open()：它会**自动 inflate**，因此与 APK 里该条目是 STORED 还是
+     * DEFLATE、有没有被安装器重打包/重压缩**完全无关**，也不需要设备端有 unzip。
+     * 传输方式：另开一条 root 连接，发 `cat > devPath`，然后写裸字节 + shutdownOutput()
+     * （FIN 让 cat 收到 EOF，同时只结束这一条连接，不影响常驻会话）。
+     */
+    private boolean streamAssetToRoot(String name, String devPath) {
+        long sent = 0;
+        Socket s = null;
+        try {
+            s = new Socket();
+            s.connect(new InetSocketAddress("127.0.0.1", ROOT_PORT), 1500);
+            s.setTcpNoDelay(true);
+            OutputStream os = s.getOutputStream();
+            os.write(("umask 022; cat > " + devPath + "\n").getBytes(StandardCharsets.UTF_8));
+            os.flush();
+            InputStream in = getAssets().open(name);
+            try {
+                byte[] buf = new byte[65536];
+                int n;
+                while ((n = in.read(buf)) > 0) {
+                    os.write(buf, 0, n);
+                    sent += n;
+                    if ((sent & 0xFFFFF) < n) os.flush();     // ~1MiB 冲一次
+                }
+                os.flush();
+            } finally {
+                try { in.close(); } catch (Exception ignored) {}
+            }
+            s.shutdownOutput();                                // EOF → 远端 cat 收尾
+            try { Thread.sleep(400); } catch (InterruptedException ignored) {}
+            String wc = rootExec("wc -c < " + devPath + " 2>/dev/null", 5000).trim();
+            long got = 0;
+            try { got = Long.parseLong(wc.split("\\s+")[0].replaceAll("[^0-9]", "")); }
+            catch (Exception ignored) {}
+            appendLog("[*] 推送 " + name + "：" + sent + " 字节 → 设备 " + got + " 字节 "
+                    + (got == sent ? "✔" : "✗ 长度不一致"));
+            return got == sent && sent > 0;
+        } catch (Exception e) {
+            appendLog("[!] 流式推送失败: " + e);
+            return false;
+        } finally {
+            if (s != null) { try { s.close(); } catch (Exception ignored) {} }
+        }
+    }
+
     private void deployRuntime() throws Exception {
         String chk = rootExec("test -x " + RUNTIME_DIR + "/bin/sshd && test -x "
                 + RUNTIME_DIR + "/libexec/sshd-session && [ \"$(cat " + RUNTIME_DIR
@@ -615,53 +704,169 @@ public class MainActivity extends Activity {
             appendLog("[*] OpenSSH 运行时已就绪（" + RUNTIME_DIR + "）");
             return;
         }
+        final String ASSET = "sshruntime.tar.gz";
+        final String TGT = RUNTIME_DIR + "/s.tgz";
         String apk = getApplicationInfo().sourceDir;
-        long[] loc = findStoredEntry(new File(apk), "assets/sshruntime.tar.gz");
-        if (loc == null) throw new IOException("APK 内未找到未压缩的 assets/sshruntime.tar.gz");
-        appendLog("[*] 从 APK 提取 OpenSSH 运行时（" + loc[1] + " 字节）…");
-        String cmd = "tail -c +" + (loc[0] + 1) + " '" + apk + "' | head -c " + loc[1]
-                + " > " + RUNTIME_DIR + "/d.tgz && gzip -dc " + RUNTIME_DIR
-                + "/d.tgz | tar xof - -C " + RUNTIME_DIR + "; rc=$?; rm -f "
-                + RUNTIME_DIR + "/d.tgz; echo " + RUNTIME_VER + " > " + RUNTIME_DIR
+
+        // 路 1（主）：AssetManager 读 asset（自动 inflate）→ 直接 cat 写到设备。
+        appendLog("[*] 提取 OpenSSH 运行时（路 1：App 侧流式推送）…");
+        rootExec("mkdir -p " + RUNTIME_DIR + " 2>/dev/null; rm -f " + TGT + "; echo __MK__", 5000);
+        boolean pushed = streamAssetToRoot(ASSET, TGT);
+        String cmd = "cd /; rc=8; if [ -f " + TGT + " ]; then "
+                + "  { tar xzf " + TGT + " -C " + RUNTIME_DIR + " "
+                + "    || gzip -dc " + TGT + " | tar xof - -C " + RUNTIME_DIR + "; }; rc=$?; fi; "
+                + "test -x " + RUNTIME_DIR + "/bin/sshd && test -x " + RUNTIME_DIR
+                + "/libexec/sshd-session || rc=9; "
+                + "[ \"$rc\" = 0 ] && echo " + RUNTIME_VER + " > " + RUNTIME_DIR
                 + "/etc/.ver; echo __TAR_${rc}__";
-        String r = rootExec(cmd, 60000);
+
+        // 路 2（兜底）：设备端已有预置包（adb push）或系统 unzip 可用时
+        if (!pushed) {
+            appendLog("[!] 路 1 未成功，改走设备端解包（预置包 / unzip / zip 偏移）…");
+            String entry = "assets/" + ASSET;
+            long[] loc = findStoredEntry(new File(apk), entry);
+            String rawRead = (loc != null)
+                    ? ("tail -c +" + (loc[0] + 1) + " \"$A\" | head -c " + loc[1])
+                    : ("echo '[mtroot] 偏移法不可用: " + lastZipDiag + "' >&2; false");
+            cmd = "cd /; mkdir -p " + RUNTIME_DIR + "/etc; A='" + apk + "'; E=" + entry + "; "
+                    + "if [ -f " + STAGED_RUNTIME + " ]; then cat " + STAGED_RUNTIME + "; "
+                    + "elif [ -x /system/bin/unzip ]; then /system/bin/unzip -p \"$A\" \"$E\"; "
+                    + "else " + rawRead + "; fi | gzip -dc | tar xof - -C " + RUNTIME_DIR
+                    + "; rc=$?; test -x " + RUNTIME_DIR + "/bin/sshd && test -x "
+                    + RUNTIME_DIR + "/libexec/sshd-session || rc=9; "
+                    + "[ \"$rc\" = 0 ] && echo " + RUNTIME_VER + " > " + RUNTIME_DIR
+                    + "/etc/.ver; echo __TAR_${rc}__";
+        }
+
+        String r = rootExec(cmd, 90000);
         appendLog("[*] deploy: " + r.replace('\n', ' ').trim());
-        if (!r.contains("__TAR_0__")) throw new IOException("解包失败");
-        rootExec("chmod 755 " + RUNTIME_DIR + "/bin/* " + RUNTIME_DIR + "/libexec/*; echo __CHMOD__", 5000);
+        if (!r.contains("__TAR_0__")) {
+            String diag = rootExec("echo \"dir: $(ls -ld " + RUNTIME_DIR + " 2>&1)\"; "
+                    + "echo \"tgz: $(ls -l " + TGT + " 2>&1)\"; "
+                    + "echo \"gzip: $(command -v gzip || echo none)\"; "
+                    + "echo \"tar: $(command -v tar || echo none)\"; "
+                    + "echo \"unzip: $(command -v unzip || echo none)\"; "
+                    + "head -c 4 " + TGT + " 2>/dev/null | od -An -tx1; "
+                    + "echo \"apk: $(ls -l '" + apk + "' 2>&1 | tail -1)\"", 12000);
+            throw new IOException("解包失败(" + r.trim() + ")。\n"
+                    + "先手动预置一次再试（最稳）：\n  adb push app/assets/sshruntime.tar.gz "
+                    + STAGED_RUNTIME + "\n或检查下面诊断：\n" + diag);
+        }
+
     }
 
     /** Interactive root shell access: sends one command + marker, returns output. */
-    private String rootExec(String cmd, int timeoutMs) throws IOException {
-        Socket s = new Socket();
+    /* ---- 常驻 root 会话 ----
+     * v6 交付的 shell 是 execve 起来的，envp 为空（没有 PATH / ANDROID_ROOT / ANDROID_DATA），
+     * 而 pm/am/dpm/cmd 这类 /system/bin 下的 shell 包装脚本依赖 PATH 找 cmd，
+     * 所以之前表现为「(no output)」。同时 rootExec 每条命令新建一条 socket ⇒ 每个命令都是
+     * 全新的 sh ⇒ cd / 变量 / 工作目录必然不保留。这里改成单连接多次命令。
+     */
+    private static final String ENV_PRE =
+            // 关提示符与 job control：否则 sh -i 会把 "sh-1.32$ " 之类喷进我们的捕获输出
+            "PS1=; PS2=; set +m 2>/dev/null; "
+            + "PATH=/product/bin:/apex/com.android.runtime/bin:/system/bin:/system/xbin:/vendor/bin:/sbin:$PATH; "
+          + "ANDROID_ROOT=/system; ANDROID_DATA=/data; ANDROID_ASSETS=/system/app; "
+          + "ANDROID_ART_ROOT=/apex/com.android.art; ANDROID_I18N_ROOT=/apex/com.android.i18n; "
+          + "ANDROID_TZDATA_ROOT=/apex/com.android.tzdata; EXTERNAL_STORAGE=/storage/emulated/0; "
+          + "ASEC_MOUNTPOINT=/mnt/asec; DOWNLOAD_CACHE=/data/cache; "
+          + "HOME=/data/local/tmp; TMPDIR=/data/local/tmp/d; "
+          + "BOOTCLASSPATH=/apex/com.android.art/javalib/core-oj.jar:"
+              + "/apex/com.android.art/javalib/core-libart.jar:"
+              + "/apex/com.android.art/javalib/okhttp.jar:"
+              + "/apex/com.android.art/javalib/bouncycastle.jar:"
+              + "/apex/com.android.art/javalib/apache-xml.jar:"
+              + "/system/framework/framework.jar:/system/framework/services.jar; "
+          + "export PATH ANDROID_ROOT ANDROID_DATA ANDROID_ASSETS ANDROID_ART_ROOT "
+          + "ANDROID_I18N_ROOT ANDROID_TZDATA_ROOT EXTERNAL_STORAGE ASEC_MOUNTPOINT "
+          + "DOWNLOAD_CACHE HOME TMPDIR BOOTCLASSPATH; ";
+
+    private Socket rSock;
+    private InputStream rIn;
+    private OutputStream rOut;
+    private boolean sessStale;
+
+    private void sessCloseQuiet() {
+        if (rSock != null) { try { rSock.close(); } catch (Exception ignored) {} rSock = null; }
+        rIn = null; rOut = null; sessStale = false;
+    }
+
+    /** 打开（或复用）到 v6 交付 shell 的持久会话。返回 false 表示退回一次性模式。 */
+    private boolean sessOpen() {
+        if (rSock != null && rSock.isConnected() && !rSock.isClosed() && rOut != null) return true;
+        sessCloseQuiet();
         try {
+            Socket s = new Socket();
             s.connect(new InetSocketAddress("127.0.0.1", ROOT_PORT), 1500);
-            s.setSoTimeout(timeoutMs);
-            String marker = "__MT" + Long.toHexString(System.nanoTime()) + "__";
-            OutputStream os = s.getOutputStream();
-            os.write((cmd + "\necho " + marker + "\n").getBytes(StandardCharsets.UTF_8));
-            os.flush();
-            InputStream is = s.getInputStream();
-            ByteArrayOutputStream bos = new ByteArrayOutputStream();
-            byte[] buf = new byte[8192];
-            while (true) {
-                int n;
-                try {
-                    n = is.read(buf);
-                } catch (SocketTimeoutException te) {
-                    break;
-                }
-                if (n < 0) break;
-                bos.write(buf, 0, n);
-                String cur = new String(bos.toByteArray(), StandardCharsets.UTF_8);
-                if (cur.contains(marker)) break;
-            }
-            String out = new String(bos.toByteArray(), StandardCharsets.UTF_8);
-            int i = out.indexOf(marker);
-            if (i >= 0) out = out.substring(0, i);
-            return out;
-        } finally {
-            try { s.close(); } catch (Exception ignored) {}
+            rSock = s; rIn = s.getInputStream(); rOut = s.getOutputStream();
+            // 会话开头：补环境 + 固定工作目录（cd 到 SSH 运行时目录，没有就在 /）
+            rOut.write((ENV_PRE + "cd " + RUNTIME_DIR + " 2>/dev/null || cd /;\n").getBytes(StandardCharsets.UTF_8));
+            rOut.flush();
+            return true;
+        } catch (Exception e) {
+            sessCloseQuiet();
+            return false;
         }
+    }
+
+    /** 强制下条命令重开会话（比如刚才跑了会吞 stdin 的交互命令）。 */
+    void resetRootSession() { sessCloseQuiet(); }
+
+    private String rootExec(String cmd, int timeoutMs) throws IOException {
+        if (sessOpen()) {
+            try {
+                String out = rootExecOn(cmd, timeoutMs, rOut, rIn, rSock);
+                if (sessStale) {            // 上一句还没结束（吞了 stdin / 超时）→ 丢弃会话
+                    sessStale = false;
+                    sessCloseQuiet();
+                    appendLog("[i] 会话已重置（上一条命令超时或占用了标准输入）");
+                }
+                return out;
+            } catch (IOException e) {
+                sessCloseQuiet();           // 连不上/对端断开 → 下条命令自动重开
+            }
+        }
+        Socket one = new Socket();          // 一次性回退：同样带环境，至少保证 pm/am/dpm 可用
+        try {
+            one.connect(new InetSocketAddress("127.0.0.1", ROOT_PORT), 1500);
+            return rootExecOn(ENV_PRE + "cd /;\n" + cmd, timeoutMs,
+                    one.getOutputStream(), one.getInputStream(), one);
+        } finally {
+            try { one.close(); } catch (Exception ignored) {}
+        }
+    }
+
+    private String rootExecOn(String fullCmd, int timeoutMs, OutputStream os,
+                              InputStream is, Socket s) throws IOException {
+        s.setSoTimeout(timeoutMs);
+        String marker = "__MT" + Long.toHexString(System.nanoTime()) + "__END\n";
+        String needle = marker.substring(0, marker.length() - 1);
+        os.write((fullCmd + "\necho '" + marker + "'\n").getBytes(StandardCharsets.UTF_8));
+        os.flush();
+        ByteArrayOutputStream bos = new ByteArrayOutputStream();
+        byte[] buf = new byte[8192];
+        boolean gotMarker = false;
+        while (!gotMarker) {
+            int n;
+            try {
+                n = is.read(buf);
+            } catch (SocketTimeoutException te) {
+                sessStale = true;          // 有未读输出挂在流里，会话不可信
+                break;
+            } catch (IOException e) {
+                if (bos.size() == 0) throw e;  // 连接废了 → 让外层重开会话
+                break;
+            }
+            if (n < 0) break;
+            bos.write(buf, 0, n);
+            String cur = new String(bos.toByteArray(), StandardCharsets.UTF_8);
+            int k = cur.lastIndexOf(needle);
+            if (k >= 0) { gotMarker = true; bos.reset(); bos.write(cur.substring(0, k).getBytes(StandardCharsets.UTF_8)); }
+        }
+        String outAll = new String(bos.toByteArray(), StandardCharsets.UTF_8);
+        int z = outAll.indexOf(needle);
+        if (z >= 0) outAll = outAll.substring(0, z);
+        return outAll;
     }
 
     /** Trigger DirtyFrag: set up IPsec encap + run the patched libdfroot.so. */
@@ -716,7 +921,10 @@ public class MainActivity extends Activity {
      * Locate a STORED (uncompressed) entry in the APK zip.
      * Returns {dataOffset, compressedSize}, or null if missing / not stored.
      */
+    private static String lastZipDiag = "";
+
     private static long[] findStoredEntry(File apk, String name) throws IOException {
+        lastZipDiag = "";
         RandomAccessFile f = new RandomAccessFile(apk, "r");
         try {
             long len = f.length();
@@ -731,10 +939,16 @@ public class MainActivity extends Activity {
                     if (i + 22 + commentLen == tailLen) { eocd = i; break; }
                 }
             }
-            if (eocd < 0) return null;
+            if (eocd < 0) { lastZipDiag = "no EOCD"; return null; }
             long cdOff = le32(tail, eocd + 16);
-            int cdSize = (int) le32(tail, eocd + 12);
-            byte[] cd = new byte[cdSize];
+            long cdSize = le32(tail, eocd + 12);
+            if (cdOff == 0xFFFFFFFFL || cdSize == 0xFFFFFFFFL) {
+                lastZipDiag = "zip64 未支持"; return null;        // 重打包工具常切 zip64
+            }
+            if (cdSize <= 0 || cdSize > 4L * 1024 * 1024 || cdOff + cdSize > len) {
+                lastZipDiag = "CD 越界"; return null;
+            }
+            byte[] cd = new byte[(int) cdSize];
             f.seek(cdOff);
             f.readFully(cd);
             byte[] want = name.getBytes(StandardCharsets.UTF_8);
@@ -747,16 +961,24 @@ public class MainActivity extends Activity {
                 int clen = le16(cd, p + 32);
                 long lo = le32(cd, p + 42);
                 if (p + 46 + nlen <= cd.length && regionEquals(cd, p + 46, want)) {
-                    if (method != 0) return null;
+                    if (method != 0) {
+                        // assets 被安装器重新压缩了 —— 1.1 的误报就是从这里出来的
+                        lastZipDiag = "method=" + method + "(deflated)"; return null;
+                    }
                     byte[] lh = new byte[30];
                     f.seek(lo);
                     f.readFully(lh);
-                    if (le32(lh, 0) != 0x04034b50L) return null;
-                    return new long[]{lo + 30 + le16(lh, 26) + le16(lh, 28), csize};
+                    if (le32(lh, 0) != 0x04034b50L) {
+                        // 签名块移位 / 重打包导致 CD 里的 local header 偏移失效
+                        lastZipDiag = "bad local hdr @" + Long.toHexString(lo); return null;
+                    }
+                    long data = lo + 30 + le16(lh, 26) + le16(lh, 28);
+                    if (data + csize > len) { lastZipDiag = "data 越界"; return null; }
+                    return new long[]{data, csize};
                 }
                 p += 46 + nlen + elen + clen;
             }
-            return null;
+            lastZipDiag = "no entry"; return null;
         } finally {
             try { f.close(); } catch (Exception ignored) {}
         }
