@@ -8,6 +8,8 @@ import sys, zipfile, pathlib
 from capstone import Cs, CS_ARCH_ARM64, CS_MODE_LITTLE_ENDIAN
 
 R0, R1, ENTRY, CODE_END = 0x1df10, 0x1e0e0, 0x90, 0xb4
+HEAD_LIMIT, TAIL = 0x88, 8        # +0x88..0x90 宿主 u64；尾部 8B host 维护
+BASELINE = "app/lib/arm64-v8a/libdfroot.so"   # 未改动的 v6 blob
 V6_STRINGS = [b"/dev/df", b"/data/local/tmp/d", b"/proc/self/attr/exec", b"u:r:shell:s0",
               b"/system/bin/sh", b"-c"]
 md = Cs(CS_ARCH_ARM64, CS_MODE_LITTLE_ENDIAN)
@@ -71,6 +73,20 @@ if want != "v8":
         fail.append("v6 变体的区域头部不该有 loader 路径")
     if "u:r:init:s0" in blk.decode("latin1"):
         fail.append("v6 变体不该出现 u:r:init:s0（那是失败的 1.3 做法）")
+
+# 5) issue #5 要求：宿主字段必须与基线逐字节相同（1.4 panic 的直接成因）
+try:
+    bl = pathlib.Path(BASELINE).read_bytes()[R0:R1]
+    for name, lo, hi in (("宿主 u64 +0x88..0x90", HEAD_LIMIT, ENTRY),
+                         ("host 维护的尾部 8B", len(bl) - TAIL, len(bl)),
+                         ("blob 起点标签 +0x00..0x08", 0, 8)):
+        same = reg[lo:hi] == bl[lo:hi]
+        print("   %-26s %s  base=%s now=%s" % (name, "✔ 未改动" if same else "✗ **被改了**",
+              bl[lo:hi].hex()[:24], reg[lo:hi].hex()[:24]))
+        if not same:
+            fail.append("%s 与基线不一致（会改变 host 行为 → panic 风险）" % name)
+except OSError as e:
+    fail.append("读不到基线 %s：无法校验宿主字段" % BASELINE)
 
 print("== %s ==" % ("PASS" if not fail else "FAIL: " + " | ".join(fail)))
 sys.exit(0 if not fail else 1)
