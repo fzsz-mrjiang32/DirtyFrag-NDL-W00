@@ -374,3 +374,10 @@ region[0x90..]      boot 12B(adr x8,. / sub x8,x8,#0x90 / blr x8) + v6 机器码
 `load_policy` 路线，或退回 `mtroot-1.2`（v6，只能当 Shizuku 级用）。
 
 App 侧另加：检测到 Permissive 后用 `iptables` 把 `:12345` 收紧成仅回环（重启失效）。
+
+> **Q7 已把上面那个开放项关闭**（2026-12-29，见 `docs/qemu-results/NDL-W00-2026-12-29.md` 附录 A.2）：
+> 真策略里 `load_policy` 只是 `security` 类的**权限名**，`sesearch` 统计**全策略 0 条授予**
+> （`security:setenforce` 同样 0 条），且 PR#1 的 `openat(/sys/fs/selinux/load)+write` 在
+> `u:r:init:s0` / `u:r:shell:s0` enforcing 下均 `-13 EACCES`。
+> 所以"抽真策略 → 加规则 → 运行时 load"这条路**在拿到内核写之前是死的**，
+> 本文件主路线维持作废判定；我此前"名字存在所以要留活口"的谨慎是对的方向，结论现已被数据推翻。
