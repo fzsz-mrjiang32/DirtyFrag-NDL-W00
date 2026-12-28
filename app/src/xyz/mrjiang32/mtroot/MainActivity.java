@@ -562,11 +562,27 @@ public class MainActivity extends Activity {
                 + "（logs 里 id -Z 是判定依据）");
     }
 
-    /** 打印交付进程的真实上下文：判断 u:r:init:s0 + Permissive 是否真的生效 */
+    /** 打印交付进程的真实上下文：v8 期望 `0 u:r:shell:s0 Permissive` */
     private void probeContext() {
         try {
             String d = rootExec("id -u; id -Z; getenforce 2>&1 | head -1", 4000);
             appendLog("[i] 通道上下文: " + d.replace('\n', ' ').trim());
+            if (d.contains("Permissive")) hardenListener();
+        } catch (Exception ignored) { }
+    }
+
+    /**
+     * permissive 之后才有机会：把 root 通道收紧成仅回环（v6 的 nc 绑的是 0.0.0.0）。
+     * 规则只作用于该 dport，且重启即失效；失败不致命，只记录。
+     */
+    private void hardenListener() {
+        try {
+            String r = rootExec("for B in iptables ip6tables; do command -v $B >/dev/null 2>&1 && "
+                    + "$B -I INPUT -p tcp --dport " + ROOT_PORT + " -i lo -j ACCEPT 2>&1 && "
+                    + "$B -I INPUT -p tcp --dport " + ROOT_PORT + " ! -i lo -j DROP 2>&1; done; echo __GUARD__", 8000);
+            appendLog(r.contains("__GUARD__")
+                    ? "[i] 已把 :" + ROOT_PORT + " 限制为仅回环（iptables，重启失效）"
+                    : "[!] 通道收紧未完成，仍可能监听所有网卡：" + r.replace('\n', ' ').trim());
         } catch (Exception ignored) { }
     }
 
