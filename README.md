@@ -21,7 +21,7 @@
 包名 **`xyz.mrjiang32.mtroot`**，安装到 **user 11**（「壶中界」/隐私空间）。**不再需要 `df.root` 包**——App 自己用 `IpSecManager` 触发表内的 `libdfroot.so`（payload v6）。
 
 ```sh
-adb install --user 11 app/dist/xyz.mrjiang32.mtroot-1.1.apk
+adb install -r --user 11 app/dist/xyz.mrjiang32.mtroot-1.2.apk   # 必须 adb 安装，勿经重打包工具
 # 或 push 后：adb shell pm install -r --user 11 /data/local/tmp/mtroot.apk
 adb shell am start --user 11 -n xyz.mrjiang32.mtroot/.MainActivity
 ```
@@ -68,6 +68,17 @@ cd app && ./build.sh
 
 ---
 
+## 1.2 变更（2026-12-28）
+
+- **修**：`Publish` 报 “APK 内未找到未压缩的 assets/sshruntime.tar.gz”
+  （旧文案易误读为“STORED 条目问题”）。根因是 MT Root 1.1 只用 zip 偏移抠字节，
+  安装包一旦经第三方工具重打包（assets 被重新压缩）就必然失败。
+  现在改为 **`/system/bin/unzip -p` 主路径 + 偏移法备路径**，并在失败时输出真实诊断
+  （apk 路径、`/system/bin/unzip` 状态、条目是否存在）。
+- **加**：`tools/check_apk.py` 构建自检（含“被重压缩副本”场景）；`app/build.sh` 构建后强制执行并输出 sha256。
+- **不变**：payload v6、签名密钥（与 1.1 同证书，可直接覆盖安装）。
+- ⚠️ 未在真机验证 UI；1.1 的两个 P0（`nc` 绑 `0.0.0.0`、FNV-1a 口令哈希）**仍未修**，见 [SECURITY.md](SECURITY.md)。
+
 ## 30 秒上手（旧入口：rish 单文件脚本 / 静态 ELF）
 
 **只拷一个文件到手机，用 `rish`（Shizuku / Sui）或 `adb shell` 执行即可**。脚本内嵌已签名 APK，会自动解包安装并触发，**无需提前安装任何东西、无需 MT 管理器、无需电脑**。
@@ -99,7 +110,7 @@ printf 'id\n' | ./host/root_shell.sh
 
 | 入口 | 文件 | 适合 | 前置 |
 | --- | --- | --- | --- |
-| **MT Root App** ⭐ | `app/dist/xyz.mrjiang32.mtroot-1.1.apk` | 手机端操作 + 内置 SSH（user 11） | 无（一键触发） |
+| **MT Root App** ⭐ | `app/dist/xyz.mrjiang32.mtroot-1.2.apk` | 手机端操作 + 内置 SSH（user 11） | 无（一键触发） |
 | **rish 单文件脚本** | `device/rish_root.sh` | 手机端最省事；无 TTY 适配 | 仅 Android 内置命令，**零手动前置** |
 | **静态 C++ ELF** | `device/df-rish` | 想要纯二进制 | **无依赖**（`readelf -d` 无 `NEEDED`） |
 | MT 管理器一键（旧） | `device/mt_root.sh` | 习惯 MT 管理器 | 需先装 `exploit/DirtyFrag-root.apk` |
@@ -152,7 +163,8 @@ app/                         ⭐ MT Root（xyz.mrjiang32.mtroot）Android 工程
   src/xyz/mrjiang32/mtroot/MainActivity.java  极简 UI + 一键触发 + Publish(sshd)
   assets/sshruntime.tar.gz  内置 OpenSSH 10.6p2 运行时（以 STORED 存入 APK）
   sshruntime/               sshd 二进制补丁说明、termux_auth_stub.S（替换 GPL-3.0 库）
-  dist/xyz.mrjiang32.mtroot-1.1.apk  已构建/已签名 APK（versionCode 2 / versionName 1.1）
+  dist/xyz.mrjiang32.mtroot-1.2.apk  已构建/已签名 APK（versionCode 3 / versionName 1.2）
+  dist/*.sha256                发布产物校验值
   lib/arm64-v8a/libdfroot.so  payload v6 库（与 exploit/libdfroot.so 一致）
   build.sh                  JDK21 + aapt2 + d8 + zipalign + apksigner
   THIRD_PARTY_NOTICES.md    随 APK 分发的第三方组件许可证
@@ -165,6 +177,8 @@ device/
     df_apk.S           .incbin 嵌入 APK
     build.sh           一键重建 df-rish
 host/root_shell.sh     主机 adb forward 接入（tcp:23456 → 设备 tcp:12345）
+tools/check_apk.py       ⭐ APK 构建自检：STORED 偏移法 + unzip 法 + 模拟被重压缩的安装包
+tools/mkpolicy.sh        v7 Tier-2 策略注入（见 docs/LOADPOLICY.md）
 exploit/
   load.S               ⭐ v7 Tier-1：init 域 write("0") → /sys/fs/selinux/enforce（72B，占 region+0x00..0x8f）
   load_policy.S        ⭐ v7 Tier-2：写 /sys/fs/selinux/load（需 --blob，长度由 build_v7.sh 填入）
@@ -193,7 +207,14 @@ LICENSE                      GPL-2.0-only
 3. **关键修复**：ctor 被 no-op 后 `__os_` 为空会导致 init SIGSEGV → `AP_S_PANIC`；hook 入口先写 `strb wzr,[x0]; str x1,[x0,#8]` 让调用方安全走失败分支。payload 须 ≤ `0x1c8`（当前 v6 为 **303B**）。
 4. **交付 shell**：shellcode 在 init 主线程（`gettid()==1`）执行 → `mkdirat("/data/local/tmp/d", 0755)`（init 域带 cap，建 root 属主目录）→ `/dev/df` 一次性 guard → `clone(SIGCHLD)` → 写 `/proc/self/attr/exec = u:r:shell:s0` → `execve("/system/bin/sh", ["sh","-c","/system/bin/nc -L -p 12345 /system/bin/sh -i"], NULL)`。`shell ∈ netdomain` 允许监听，每个连接起一个 uid=0 的 `/system/bin/sh -i`。
 5. **内嵌 APK 的原因**：核心 `libdfroot.so` 是独立 ELF，需宿主用 `IpSecManager` 建 IPsec UDP 封装 SA，再以 `--encap-port/--sender-port/--spi/--aes-key` 启动；纯 POSIX shell 无法完成这一步，故 rish/ELF 入口均内嵌已验证 APK 并自动安装，MT Root 则自带触发逻辑 + 内置 OpenSSH。
-6. **MT Root 解包 OpenSSH**：`assets/sshruntime.tar.gz` 在 APK 中以 STORED 保存，App 解析 zip 中央目录拿到该条目在 `base.apk` 内的 `{偏移, 大小}`，让 root shell 执行 `tail -c +偏移 base.apk | head -c 大小 > d.tgz && gzip -dc d.tgz | tar xof - -C /data/local/tmp/d`；tar 用 `-o` 忽略属主、压缩包属主写 0:0，因为 root shell 无 `CAP_CHOWN`。
+6. **MT Root 解包 OpenSSH（1.2 起）**：主路径让 root shell 执行
+   `/system/bin/unzip -p base.apk assets/sshruntime.tar.gz | gzip -dc | tar xof - -C /data/local/tmp/d`
+   —— store/deflate 都能读，因此不再依赖“assets 必须 STORED”。仅当 `/system/bin/unzip` 不可用时，
+   才退回 1.1 的做法（App 解析 zip 中央目录取 `{偏移, 大小}`，再 `tail -c +N | head -c M`）。
+   tar 用 `-o` 忽略属主、压缩包内属主写 0:0，因为 root shell 无 `CAP_CHOWN`。
+   ⚠️ 1.1 的报错 “APK 内未找到未压缩的 assets/sshruntime.tar.gz” 多由**安装器重打包**触发
+   （MT 管理器安装 / 壶中界应用克隆会把 assets 重新压缩），不是构建产物坏了：
+   `tools/check_apk.py app/dist/*.apk` 可直接证伪。请用 `adb install` 装原始 APK。
 
 ---
 

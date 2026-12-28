@@ -616,17 +616,41 @@ public class MainActivity extends Activity {
             return;
         }
         String apk = getApplicationInfo().sourceDir;
-        long[] loc = findStoredEntry(new File(apk), "assets/sshruntime.tar.gz");
-        if (loc == null) throw new IOException("APK 内未找到未压缩的 assets/sshruntime.tar.gz");
-        appendLog("[*] 从 APK 提取 OpenSSH 运行时（" + loc[1] + " 字节）…");
-        String cmd = "tail -c +" + (loc[0] + 1) + " '" + apk + "' | head -c " + loc[1]
-                + " > " + RUNTIME_DIR + "/d.tgz && gzip -dc " + RUNTIME_DIR
-                + "/d.tgz | tar xof - -C " + RUNTIME_DIR + "; rc=$?; rm -f "
-                + RUNTIME_DIR + "/d.tgz; echo " + RUNTIME_VER + " > " + RUNTIME_DIR
+        String entry = "assets/sshruntime.tar.gz";
+
+        // 主路径：让 root shell 用 /system/bin/unzip 取条目 —— STORED 与 DEFLATE 都能读。
+        // 1.1 只走 "按 zip 中央目录偏移 tail+head 抠字节"，那条路要求 assets 必须以
+        // STORED 留在 APK 里；经 MT 管理器安装 / 应用克隆（壶中界）重打包后 assets 会被
+        // 重新压缩，抠出来的是 deflate 流，gzip -dc 直接失败。
+        // 备路径：仍然保留原偏移法（/system/bin/unzip 不存在或不可执行时用）。
+        long[] loc = findStoredEntry(new File(apk), entry);
+        String rawRead = (loc != null)
+                ? ("tail -c +" + (loc[0] + 1) + " '" + apk + "' | head -c " + loc[1]
+                        + " > " + RUNTIME_DIR + "/d.tgz && gzip -dc " + RUNTIME_DIR
+                        + "/d.tgz | tar xof - -C " + RUNTIME_DIR + "; rc2=$?; rm -f "
+                        + RUNTIME_DIR + "/d.tgz; (exit $rc2)")
+                : ("echo '[mtroot] 无 STORED 偏移可用: " + lastZipDiag + "' >&2; false");
+        appendLog("[*] 提取 OpenSSH 运行时（unzip 优先"
+                + (loc != null ? "，偏移法可用" : "，偏移法不可用: " + lastZipDiag) + "）…");
+
+        String cmd = "cd / || exit 1; mkdir -p " + RUNTIME_DIR + "/etc; "
+                + "if [ -x /system/bin/unzip ]; then /system/bin/unzip -p '" + apk + "' "
+                + entry + " | gzip -dc | tar xof - -C " + RUNTIME_DIR + "; "
+                + "else " + rawRead + "; fi; rc=$?; "
+                + "test -x " + RUNTIME_DIR + "/bin/sshd && test -x " + RUNTIME_DIR
+                + "/libexec/sshd-session || rc=9; "
+                + "[ \"$rc\" = 0 ] && echo " + RUNTIME_VER + " > " + RUNTIME_DIR
                 + "/etc/.ver; echo __TAR_${rc}__";
-        String r = rootExec(cmd, 60000);
+        String r = rootExec(cmd, 90000);
         appendLog("[*] deploy: " + r.replace('\n', ' ').trim());
-        if (!r.contains("__TAR_0__")) throw new IOException("解包失败");
+        if (!r.contains("__TAR_0__")) {
+            String diag = rootExec("ls -l '" + apk + "'; ls -l /system/bin/unzip 2>&1; "
+                    + "/system/bin/unzip -l '" + apk + "' 2>&1 | grep -i sshruntime "
+                    + "|| echo __NO_ENTRY__", 8000);
+            throw new IOException("解包失败(" + r.trim() + ")。APK 内的 assets 条目可能被安装器"
+                    + "重压缩/重打包。若仍失败，请用 adb install 装原始 APK："
+                    + " adb install --user <id> mtroot.apk\n" + diag);
+        }
         rootExec("chmod 755 " + RUNTIME_DIR + "/bin/* " + RUNTIME_DIR + "/libexec/*; echo __CHMOD__", 5000);
     }
 
@@ -716,7 +740,10 @@ public class MainActivity extends Activity {
      * Locate a STORED (uncompressed) entry in the APK zip.
      * Returns {dataOffset, compressedSize}, or null if missing / not stored.
      */
+    private static String lastZipDiag = "";
+
     private static long[] findStoredEntry(File apk, String name) throws IOException {
+        lastZipDiag = "";
         RandomAccessFile f = new RandomAccessFile(apk, "r");
         try {
             long len = f.length();
@@ -731,10 +758,16 @@ public class MainActivity extends Activity {
                     if (i + 22 + commentLen == tailLen) { eocd = i; break; }
                 }
             }
-            if (eocd < 0) return null;
+            if (eocd < 0) { lastZipDiag = "no EOCD"; return null; }
             long cdOff = le32(tail, eocd + 16);
-            int cdSize = (int) le32(tail, eocd + 12);
-            byte[] cd = new byte[cdSize];
+            long cdSize = le32(tail, eocd + 12);
+            if (cdOff == 0xFFFFFFFFL || cdSize == 0xFFFFFFFFL) {
+                lastZipDiag = "zip64 未支持"; return null;        // 重打包工具常切 zip64
+            }
+            if (cdSize <= 0 || cdSize > 4L * 1024 * 1024 || cdOff + cdSize > len) {
+                lastZipDiag = "CD 越界"; return null;
+            }
+            byte[] cd = new byte[(int) cdSize];
             f.seek(cdOff);
             f.readFully(cd);
             byte[] want = name.getBytes(StandardCharsets.UTF_8);
@@ -747,16 +780,24 @@ public class MainActivity extends Activity {
                 int clen = le16(cd, p + 32);
                 long lo = le32(cd, p + 42);
                 if (p + 46 + nlen <= cd.length && regionEquals(cd, p + 46, want)) {
-                    if (method != 0) return null;
+                    if (method != 0) {
+                        // assets 被安装器重新压缩了 —— 1.1 的误报就是从这里出来的
+                        lastZipDiag = "method=" + method + "(deflated)"; return null;
+                    }
                     byte[] lh = new byte[30];
                     f.seek(lo);
                     f.readFully(lh);
-                    if (le32(lh, 0) != 0x04034b50L) return null;
-                    return new long[]{lo + 30 + le16(lh, 26) + le16(lh, 28), csize};
+                    if (le32(lh, 0) != 0x04034b50L) {
+                        // 签名块移位 / 重打包导致 CD 里的 local header 偏移失效
+                        lastZipDiag = "bad local hdr @" + Long.toHexString(lo); return null;
+                    }
+                    long data = lo + 30 + le16(lh, 26) + le16(lh, 28);
+                    if (data + csize > len) { lastZipDiag = "data 越界"; return null; }
+                    return new long[]{data, csize};
                 }
                 p += 46 + nlen + elen + clen;
             }
-            return null;
+            lastZipDiag = "no entry"; return null;
         } finally {
             try { f.close(); } catch (Exception ignored) {}
         }

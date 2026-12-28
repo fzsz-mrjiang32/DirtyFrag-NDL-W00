@@ -1,6 +1,8 @@
 #!/bin/bash
 # Build xyz.mrjiang32.mtroot (minimal DirtyFrag front-end + bundled OpenSSH sshd)
-# Output: app/dist/xyz.mrjiang32.mtroot-1.1.apk
+# Output: app/dist/xyz.mrjiang32.mtroot-1.2.apk
+# 1.2: 运行时提取改为 unzip -p 主路径（不再要求 assets 必须 STORED），
+#      构建后强制跑 tools/check_apk.py 自检（含"被安装器重压缩"场景）
 set -euo pipefail
 cd "$(dirname "$0")"
 if [ -x "$HOME/.workbuddy/toolchains/jdk-21/bin/javac" ]; then
@@ -11,15 +13,16 @@ fi
 SDK="${ANDROID_SDK:-$HOME/.workbuddy/toolchains/android-sdk}"
 BT="$SDK/build-tools/34.0.0"
 AJAR="$SDK/platforms/android-34/android.jar"
-OUT="dist/xyz.mrjiang32.mtroot-1.1.apk"
+VER="${VER:-1.2}"
+OUT="dist/xyz.mrjiang32.mtroot-${VER}.apk"
 KS="signing/pwn.jks"
 mkdir -p build dist
 rm -rf build/*
 
-echo "[1/7] aapt2 compile (resources)"
+echo "[1/8] aapt2 compile (resources)"
 "$BT/aapt2" compile --dir res -o build/resources.zip
 
-echo "[2/7] aapt2 link (manifest + resources + assets)"
+echo "[2/8] aapt2 link (manifest + resources + assets)"
 "$BT/aapt2" link \
   --manifest AndroidManifest.xml \
   -I "$AJAR" \
@@ -29,16 +32,16 @@ echo "[2/7] aapt2 link (manifest + resources + assets)"
   -o build/base.apk \
   build/resources.zip
 
-echo "[3/7] javac"
+echo "[3/8] javac"
 find src -name '*.java' > build/sources.txt
 javac --release 11 -encoding UTF-8 -classpath "$AJAR" -d build/classes @build/sources.txt
 
-echo "[4/7] d8"
+echo "[4/8] d8"
 mkdir -p build/dex
 find build/classes -name '*.class' > build/classes.txt
 "$BT/d8" --lib "$AJAR" --min-api 31 --output build/dex @build/classes.txt
 
-echo "[5/7] add classes.dex + libdfroot.so"
+echo "[5/8] add classes.dex + libdfroot.so"
 python3 - <<'PY'
 import zipfile, os, shutil
 src = 'build/base.apk'
@@ -57,10 +60,14 @@ with zipfile.ZipFile(dst, 'a', zipfile.ZIP_DEFLATED) as z:
 print('  entries:', len(zipfile.ZipFile(dst).namelist()))
 PY
 
-echo "[6/7] zipalign + apksigner"
+echo "[6/8] zipalign + apksigner"
 "$BT/zipalign" -f -p 4 build/unsigned.apk build/aligned.apk
 "$BT/apksigner" sign --ks "$KS" --ks-pass pass:pwnpass --key-pass pass:pwnpass \
   --ks-key-alias pwn --out "$OUT" build/aligned.apk
 "$BT/apksigner" verify --print-certs "$OUT" | head -5
 
-echo "[7/7] done: $OUT ($(stat -c%s "$OUT") bytes)"
+echo "[7/8] 构建自检（复刻设备上的取条目逻辑 + 模拟被重压缩的安装包）"
+python3 ../tools/check_apk.py "$OUT" --deflate-copy /tmp/mtroot_repacked_check.apk
+
+echo "[8/8] done: $OUT ($(stat -c%s "$OUT") bytes)"
+sha256sum "$OUT" | tee "$OUT.sha256"
