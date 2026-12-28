@@ -462,7 +462,7 @@ public class MainActivity extends Activity {
         bg.execute(() -> {
             try {
                 ensureRoot();
-                appendLog("[+] root shell 就绪（uid=0 · u:r:shell:s0）");
+                appendLog("[+] root shell 就绪（域/SELinux 状态见上一行「通道上下文」）");
             } catch (Throwable t) {
                 appendLog("[!] " + t.getMessage());
             }
