@@ -81,3 +81,56 @@ img+0x12be478  ldaddl   w9, w9, [x8]
 - 换用已适配 `5.15.149` aarch64/CFI/SLUB 布局的完整 PoC，并配 `/dev/kvm` 4 vCPU 时序。
 
 全程未修改内核、未向真机发送 payload、未把 QEMU 结果写成真机绕过成功。
+
+## 6. 深究：能否"不依赖 BTF"拿到符号？—— 两条都是死路（本轮实测）
+
+动机：报告 Q5 的偏移我只能验到头部数值，`btf_type` 顺序解析中断（magic 是 `0xEB9F` = split/BTFEXT）。
+所以试着自己从 `Image` 抽 kallsyms，用来定 `__sock_wfree` 的函数边界。
+
+**(a) 静态抽 kallsyms 失败，且失败原因是可解释的。**
+逐一试过 v5.15 header（`size/num/markers_off/names_off`）、`[1B len][name]` 严格 LEB 流、
+`\x05_text`、`\x00\x05_text\x00`（v3 变体）——全部不成立。关键反证：
+
+```text
+b"_text\x00"   在 Image 内只以 **子串** 形式出现：fru_text / _loc_fru_text / skb_find_text
+无长度前缀、无 NUL 分隔的规整符号流 ⇒ Image 里根本没有可静态解析的 kallsyms 名字表
+（最可能是 vmlinux 的 kallsyms 数据在 headroom / 随内核自身压缩，未落进这份 Image）
+```
+⇒ 之前 `ks2.py` 报的"命中 commit_creds/kallsyms_lookup_name"是**从字符串块里捞到的假成功**，
+我当时差点据此宣布"符号表抽出来了"。**已撤回该结论**。
+
+**(b) 但捡到一条真信息：厂商自研的符号解析 getter（capstone 直反汇编确认）**
+
+```text
+img+0x957508  get_selinux_enforcing_from_kernel:
+  paciasp                       ← PAC (CONFIG_ARM64_PTR_AUTH=y)
+  str  x30, [x18], #8           ← SHADOW_CALL_STACK=y，x18 为 SCSP 基址
+  adrp x0, #0x1f64000
+  add  x0, x0, #0x7f7           ← 0x1f647f7，该处字节正是 "selinux_state\0"（我已独立定位到同一地址）
+  bl   #0x2bcbf4                ← kallsyms_lookup_name
+  cbz  x0, +0xc
+  ldrb w0, [x0]                 ← 读 enforcing（+0x0，与 SELINUX_DISABLED=n 的布局一致）
+  b    返回
+  mov  w0, #1                   ← **查不到 ⇒ 返回 1 = enforcing（fail-safe）**
+  ldp  x29,x30,[sp],#0x10 ; ldr x30,[x18,#-8]! ; autiasp ; ret
+```
+
+三点推论：
+1. 报告 Q5 的 `adrp/add` 与 `ldrb w0,[x0]` 我**复核为真**（这条属于"我能验的 Q5 部分"）。
+2. **不是一条可借的关 MAC 路径**：它 fail-safe 到 `1`。藏符号、让它查不到，只会更严格。
+3. 真机上这个 getter 存在，说明厂商某些执行路径**依赖 kallsyms 运行时解析**；如果它有系统调用/ioctl
+   入口暴露给用户态，那就是一个**可读的 enforcing 真值来源**——正好是 issue #6 想要的
+   （不要信 `getenforce`/errno，要用真动作判定）。需要在真机上找它的调用者。
+
+## 7. 因此真正卡点收敛成一个：**运行时符号/偏移泄漏**
+
+`DEVMEM` ✗ `PROC_KCORE` ✗ `KALLSYMS` 静态 ✗ 我的 BTF 解析 ✗ —— 四条全废。
+剩下的唯一廉价通道是**真机自己的 `/sys/kernel/btf/vmlinux`**：`CONFIG_DEBUG_INFO_BTF=y`
+已确认，该文件通常 uid 2000 也可读。我们已经有 root 通道。
+
+```sh
+dd if=/sys/kernel/btf/vmlinux of=/data/local/tmp/vmlinux.btf   # 经 root 通道
+```
+拿到它之后：BTF 是**未压缩、格式有公开规范**的 raw blob，成员偏移可直接解，
+Q5 的全部数字（含 `permissive_map`、`startbit`）都能在仓库侧独立复核，
+不再需要报告方自证工具。→ 这是目前性价比最高的一步，且必须设备侧配合。
