@@ -281,6 +281,30 @@ public class MainActivity extends Activity {
         stp.gravity = Gravity.END;
         root.addView(stopBtn, stp);
 
+        // BTF/kallsyms 只读取证：目标是拿到「每个路径真实的 errno」，
+        // 而不是「0 字节文件」——空文件可能来自 ENOENT / EACCES / read=0 三种完全不同的原因。
+        Button btBtn = new Button(this);
+        btBtn.setText("BTF 只读取证");
+        btBtn.setAllCaps(false);
+        btBtn.setTextColor(C_MUTED);
+        btBtn.setTextSize(12);
+        btBtn.setBackground(round(C_CARD));
+        btBtn.setPadding(dp(12), dp(6), dp(12), dp(6));
+        btBtn.setOnClickListener(v -> {
+            if (busy) return;
+            setBusy(true);
+            appendLog("—— BTF/kallsyms 只读取证 ——");
+            bg.execute(() -> {
+                final String out = runSymbolForensics();
+                ui.post(() -> { setBusy(false); appendLog(out); });
+            });
+        });
+        LinearLayout.LayoutParams btp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        btp.topMargin = dp(6);
+        btp.gravity = Gravity.END;
+        root.addView(btBtn, btp);
+
         addSection(root, "日志", false);
 
         logView = new TextView(this);
@@ -907,6 +931,36 @@ public class MainActivity extends Activity {
         } catch (Exception e) {
             appendLog("[!] 停止失败: " + e.getMessage());
         }
+    }
+
+    /** 只读：定位 btf/kallsyms 可用性，输出真实 errno；不做任何写操作。 */
+    private String runSymbolForensics() {
+        StringBuilder sb = new StringBuilder();
+        String[] paths = {"/sys/kernel/btf", "/sys/kernel/btf/vmlinux",
+                "/sys/kernel/btf/vmlinux/1/index", "/proc/kallsyms", "/proc/config.gz",
+                "/sys/kernel/security/selinux/avail_flask", "/sys/fs/selinux", "/dev/kmsg"};
+        sb.append(rootExec("echo "[ctx] $(id -Z 2>&1) | $(id 2>&1)"; "
+                + "echo "[kver] $(uname -r 2>&1)"", 9000));
+        for (String f : paths) {
+            try {
+                String r = rootExec("dd if=" + f + " of=/dev/null bs=4096 count=1 2>&1 "
+                        + "| tail -4", 9000);
+                if (r.trim().isEmpty()) r = "(read OK, empty)";
+                sb.append("
+[dd] ").append(f).append(" -> ").append(
+                        r.replace("\n", " / ").replace("\r", " ").replace("\t", " ").trim());
+            } catch (Exception e) {
+                sb.append("\n[dd] ").append(f).append(" -> !").append(String.valueOf(e.getMessage()));
+            }
+        }
+        try {
+            String r = rootExec("dd if=/sys/kernel/btf/vmlinux of=/data/local/tmp/vmlinux.btf "
+                    + "bs=1M 2>&1 | tail -6; ls -l /data/local/tmp/vmlinux.btf 2>&1", 30000);
+            sb.append("\n[grab] ").append(r.trim());
+        } catch (Exception e) {
+            sb.append("\n[grab] !").append(String.valueOf(e.getMessage()));
+        }
+        return sb.toString();
     }
 
     /** 返回码：0=收到哨兵 1=读超时（命令仍在跑/被吞输入） 2=连接关闭（shell 退出） */
