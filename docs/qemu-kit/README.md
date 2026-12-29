@@ -71,3 +71,13 @@ qemu-system-aarch64 -machine virt -cpu cortex-a72 -smp 2 -m 1024 -nodefaults \
 3. **静态符号名"不存在" ≠ 代码被删**：`cleanup_timerqueue`、`io_poll_get_ownership` 这类 static/内联符号本来就可能不在名字表里；只有**修复新增的字段名**缺失（如 `unhashed_state`）才算强证据。
 4. **`.write` 报错码要自己打印**：libselinux 的 `security_setenforce()` 会把多种失败折叠成难读的字符串（真机上的 `Invalid argument` 就是这么来的）；`policy_replay.c` 里做的是裸 `open+write`，请以此为唯一信源。
 5. **不要在这个阶段动 `payload.S`**：区域头部有宿主字段（`+0x00/+0x88/+0x90/+0x1c8/+0x1d0` 都在 `.rela.dyn` 里被引用过），任何占用都要先过 `tools/check_payload.py`，且**默认保留 `+0x88..0x90`**。
+
+## §-2 静态核对内核指令时的一个坑（我在 2026-12-29 踩过）
+
+想验证"`atomic_sub(n, &sk->sk_wmem_alloc)` 编译成了对 `sk+0x1ac` 的原子操作"时，
+**不要**按 `ldadd <r>, [x?, #0x1ac]` 去搜 —— AArch64 的 Atomic memory ops（`LDADD`/`STADD` 家族）
+**没有 offset/pre/post 寻址形式**，只有 `[Xn]`。编译器会先 `add x8, x?, #0x1ac` 再
+`ldaddl w9, w9, [x8]`。实测：`Image` 前 `0x2200000` 内 10497 条 `ldadd*/stadd*`，带偏移 **0** 条 ——
+这个 0 是"搜法无效"，不是"指令不存在"。正确做法：定位函数边界后做有界回溯切片。
+另注：Image 已 strip，本沙箱既无 `/proc/kallsyms` 也无 System.map，函数边界只能来自 VM 内
+`/proc/kallsyms`（需运行时）或反编译器（不可用）。
