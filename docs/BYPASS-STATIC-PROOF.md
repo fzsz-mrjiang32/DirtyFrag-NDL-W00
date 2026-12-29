@@ -3,7 +3,7 @@
 问题：**有没有一条确切、合理、可静态证明的绕过路径？**
 答案分三层，别混着说。
 
-先说清每条话是谁证过的，别把转述当成我这边的结论：
+先说清每条话是谁证过的（下面第 2 条是我这轮新增的自判），别把转述当成我这边的结论：
 
 | 说法 | 来源 | 现在能不能重跑 |
 |---|---|---|
@@ -26,7 +26,12 @@
    我从 `vendor_boot.img` 独立复现）经 `sesearch` 统计
    **全策略 0 条 `security:load_policy`、0 条 `security:setenforce`**。
    `init` 只有 `compute_av/compute_create`，`kernel` 只有 `setcheckreqprot`。
-2. **（未决，不作依据）"没有宽容域"**：我早先用字符串 `permissive` 计数 0 支撑它，
+2. **没有域级宽容**（已判）：5 个 CIL 里 `permissive` 属性一次都没出现（无声明、无引用），
+   唯一带该子串的是 HONOR 的 property 类型 `permissive_mte_prop`；真策略二进制里
+   `permissive` 字符串计数也是 0，两条独立指向同一结论。
+   ~~我中途曾因 `installd` 那条 `permissive=1` 审计行把它撤成"未决"——那读法不对：
+   内核审计行的 `permissive=` 是 `!enforcing || 域级 || 上下文` 的合成值，
+   而那行出现在 enforce=0 的基线段里，推不出"存在宽容域"。~~ 见 qemu 报告附录 A。：我早先用字符串 `permissive` 计数 0 支撑它，
    随后又用 `installd` 的 `permissive=1` 把它整个撤回——**那次撤回是过急的**：
    内核审计行的 `permissive=` 把"全局宽容"和"域级宽容"合并成同一个 1，
    而那条日志出现在 enforce=0 的基线段里，所以它推不出"存在宽容域"。
