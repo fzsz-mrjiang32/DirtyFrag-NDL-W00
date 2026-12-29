@@ -1,0 +1,197 @@
+BZH-W30 (HUAWEI BZH-W30 / Android 10 / HarmonyOS 2.0.0.110 / kernel 4.14.116) evidence
+2026-12-28, adb serial 6YYYD22912600540
+=====================================================================================
+
+[1] /data/local/tmp/df/gl.klog -- GhostLock `--perm` success, auto boot #1 (20:16:12)
+-------------------------------------------------------------------------------------
+perm: enter
+perm: consumer tid=4459
+arm: r+
+arm: r-
+arm: w+
+dw: trig_ack=1 fired=1 done=1 stamp_ack=1
+dw: stamp_ack=1 fired=1 done=1 r=-1
+arm: w-
+arm: j+
+arm: j-
+perm: primer k=0 w=0
+arm: r+
+arm: r-
+arm: w+
+dw: trig_ack=1 fired=1 done=1 stamp_ack=1
+dw: stamp_ack=1 fired=1 done=1 r=-1
+arm: w-
+arm: j+
+arm: j-
+perm: primer k=1 w=0
+arm: r+
+arm: r-
+arm: w+
+dw: trig_ack=1 fired=1 done=1 stamp_ack=1
+dw: stamp_ack=1 fired=1 done=1 r=-1
+arm: w-
+arm: j+
+arm: j-
+perm: primer k=2 w=0
+arm: r+
+arm: r-
+arm: w+
+dw: trig_ack=1 fired=1 done=1 stamp_ack=1
+dw: stamp_ack=1 fired=1 done=1 r=-1
+arm: w-
+arm: j+
+arm: j-
+perm: w0 maps[0]=V @ffffff8d1584b898 w=0
+arm: r+
+arm: r-
+arm: w+
+dw: trig_ack=1 fired=1 done=1 stamp_ack=1
+dw: stamp_ack=1 fired=1 done=1 r=-1
+arm: w-
+arm: j+
+arm: j-
+perm: w1 highbit=W @ffffff8d15fe3f90 w=0
+arm: r+
+arm: r-
+arm: w+
+dw: trig_ack=1 fired=1 done=1 stamp_ack=1
+dw: stamp_ack=1 fired=1 done=1 r=-1
+arm: w-
+arm: j+
+arm: j-
+perm: w2 node=F @ffffff8d15fe3f88 w=0
+perm: open(policy) fd=-1 errno=13
+arm: r+
+arm: r-
+arm: w+
+dw: trig_ack=1 fired=1 done=1 stamp_ack=1
+dw: stamp_ack=1 fired=1 done=1 r=-1
+arm: w-
+arm: j+
+arm: j-
+perm: wt avc_cache_threshold=0 w=0
+perm: POST open(policy) fd=5 errno=22
+perm: POST read(policy)=16 errno=22
+freeze: access[perm-post] raw='2217ffd ffffffff 0 ffffffff 1 1' nf=6 allowed=2217ffd flags=1
+perm: POST access-flags=1
+perm: DONE (parking)
+
+[2] /data/local/tmp/df/gl.klog -- GhostLock `--perm` success, auto retry after panic reboot (20:24:54)
+-------------------------------------------------------------------------------------
+perm: enter
+perm: consumer tid=4405
+arm: r+
+arm: r-
+arm: w+
+dw: trig_ack=1 fired=1 done=1 stamp_ack=1
+dw: stamp_ack=1 fired=1 done=1 r=-1
+arm: w-
+arm: j+
+arm: j-
+perm: primer k=0 w=0
+arm: r+
+arm: r-
+arm: w+
+dw: trig_ack=1 fired=1 done=1 stamp_ack=1
+dw: stamp_ack=1 fired=1 done=1 r=-1
+arm: w-
+arm: j+
+arm: j-
+perm: primer k=1 w=0
+arm: r+
+arm: r-
+arm: w+
+dw: trig_ack=1 fired=1 done=1 stamp_ack=1
+dw: stamp_ack=1 fired=1 done=1 r=-1
+arm: w-
+arm: j+
+arm: j-
+perm: primer k=2 w=0
+arm: r+
+arm: r-
+arm: w+
+dw: trig_ack=1 fired=1 done=1 stamp_ack=1
+dw: stamp_ack=1 fired=1 done=1 r=-1
+arm: w-
+arm: j+
+arm: j-
+perm: w0 maps[0]=V @ffffff873984b898 w=0
+arm: r+
+arm: r-
+arm: w+
+dw: trig_ack=1 fired=1 done=1 stamp_ack=1
+dw: stamp_ack=1 fired=1 done=1 r=-1
+arm: w-
+arm: j+
+arm: j-
+perm: w1 highbit=W @ffffff8739fe3f90 w=0
+arm: r+
+arm: r-
+arm: w+
+dw: trig_ack=1 fired=1 done=1 stamp_ack=1
+dw: stamp_ack=1 fired=1 done=1 r=-1
+arm: w-
+arm: j+
+arm: j-
+perm: w2 node=F @ffffff8739fe3f88 w=0
+perm: open(policy) fd=-1 errno=13
+arm: r+
+arm: r-
+arm: w+
+dw: trig_ack=1 fired=1 done=1 stamp_ack=1
+dw: stamp_ack=1 fired=1 done=1 r=-1
+arm: w-
+arm: j+
+arm: j-
+perm: wt avc_cache_threshold=0 w=0
+perm: POST open(policy) fd=5 errno=22
+perm: POST read(policy)=16 errno=22
+freeze: access[perm-post] raw='2217ffd ffffffff 0 ffffffff 1 1' nf=6 allowed=2217ffd flags=1
+perm: POST access-flags=1
+perm: DONE (parking)
+
+(failed attempts end with "dw: trig_ack=0 fired=1 done=0": the trigger thread spins in
+ rt_mutex_adjust_prio_chain -> 120s hung_task (hung_task_panic=1) -> kernel panic reboot)
+
+[3] logcat -s DFBZH -- v27 BootA11yService auto boot, zero manual action (20:15:54)
+-------------------------------------------------------------------------------------
+--------- beginning of system
+--------- beginning of main
+12-28 20:15:54.823  2430  2610 I DFBZH   : exp| cleanup: restore libc++.so original bytes
+12-28 20:15:54.853  2430  2610 I DFBZH   : exp| restore: hook word now 0x3900001f (orig 0x3900001f) rc=0
+12-28 20:15:54.855  2430  2610 I DFBZH   : exp| ROOT MODE DONE
+12-28 20:15:54.857  2430  2610 I DFBZH   : exp exit=0
+12-28 20:15:54.868  2430  2610 I DFBZH   : BootA11yService go ok=true
+12-28 20:15:54.921  2430  2610 I DFBZH   : ensurePerm: need ghostlock permissive
+12-28 20:15:54.991  2430  2610 I DFBZH   : ensurePerm: unixrecv2 out=[sh: can't find tty fd: No such device or address
+12-28 20:15:54.991  2430  2610 I DFBZH   : sh: warning: won't have full job control
+12-28 20:15:54.991  2430  2610 I DFBZH   : :/ # received 0 bytes -> /data/local/tmp/df/ks_v26.txt
+12-28 20:15:54.991  2430  2610 I DFBZH   : 0
+12-28 20:15:54.991  2430  2610 I DFBZH   : :/data/local/tmp #]
+12-28 20:15:55.035  2430  2610 I DFBZH   : ensurePerm: launch=[sh: can't find tty fd: No such device or address
+12-28 20:15:55.035  2430  2610 I DFBZH   : sh: warning: won't have full job control
+12-28 20:15:55.035  2430  2610 I DFBZH   : :/ # GLSTART
+12-28 20:15:55.035  2430  2610 I DFBZH   : :/data/local/tmp/df #]
+12-28 20:15:58.078  2430  2610 I DFBZH   : ensurePerm: poll 0 ok=false
+(20:16:12 same boot: /sys/fs/selinux/policy readable, 8c ff 7c f9 08 00 00 00)
+
+[4] permissive stays after ghostlock exits (timeout 900 killed it at ~20:39:45)
+-------------------------------------------------------------------------------------
+20:39:49  adb shell: "uptime; cat /proc/sys/kernel/perf_event_paranoid"
+          20:39:49 up 17 min,  0 users,  load average: 23.03, 26.84, 20.69
+          0
+20:39:56  via dfsh (uid=0, u:r:shell:s0):
+          date        -> Mon Dec 28 20:39:56 CST 2026
+          id          -> uid=0(root) gid=0(root) groups=0(root),3003(inet) context=u:r:shell:s0
+          head -c 8 /sys/fs/selinux/policy | xxd -> 00000000: 8cff 7cf9 0800 0000
+          (ps -A | grep ghostlock -> nothing)
+20:40:16  via dfsh: date -> Mon Dec 28 20:40:16 CST 2026
+          ps -A | grep -E 'ghost|dfsh' -> root 2896 1 188 0 inet_csk_accept 0 S dfsh
+          (ghostlock_bzh12 no longer running; policy still readable)
+
+[5] v27 APK
+-------------------------------------------------------------------------------------
+app_signed_v27.apk  459,217 bytes  versionCode 27  versionName 27.0-a11y
+sha256 0E73E3B99A8887193498845AA7C7178329D794FDF8D0C4B956CC55229FEBE1B1
+settings: enabled_accessibility_services = bzh.df/bzh.df.BootA11yService
+          accessibility_enabled = 1
