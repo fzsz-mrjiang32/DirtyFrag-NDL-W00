@@ -78,7 +78,7 @@ python3 ../tools/check_apk.py "$OUT" --deflate-copy /tmp/mtroot_repacked_check.a
 
 echo "[8/9] payload 区域校验（loader / boot / v6 代码三段不变量）"
 V="${PAYLOAD_V:-auto}"; if [ "$V" = auto ]; then
-  if python3 -c "import zipfile,sys; sys.exit(0 if b'/sys/fs/selinux/enforce' in zipfile.ZipFile('\"\${OUT}\"').read('lib/arm64-v8a/libdfroot.so') else 1)"; then V=v8; else V=v6; fi
+  if OUT="$OUT" python3 -c "import zipfile,os,sys; sys.exit(0 if b'/sys/fs/selinux/enforce' in zipfile.ZipFile(os.environ['OUT']).read('lib/arm64-v8a/libdfroot.so') else 1)"; then V=v8; else V=v6; fi
   echo "    自动识别 payload 变体: $V"
 fi
 python3 ../tools/check_payload.py "$OUT" "$V" || { echo "payload 校验失败" >&2; exit 1; }

@@ -10,8 +10,9 @@ HONOR NDL-W00（Android 14 / MagicOS 8.0 / `5.15.107-perf+` / BL 锁定）的本
 
 | 版本 | 结果 | 说明 |
 |---|---|---|
+| **1.6** | 🧪 实验入口，**真机未验** | 加「关闭 SELinux（实验）」：推 `seloff` → `--check` 只读自检 → **门禁全过才允许 `--go`**。链本身 QEMU 6/6 复现（`enforcing` 1→0），真机三门外加 `docs/SELOFF.md`。payload 仍与 1.2 逐字节相同 |
 | **1.2** | ✅ 可用 | 修好 SSH 解包误报：取流不再依赖 assets 是否 STORED / 是否被安装器重打包 |
-| **1.5** | 🧪 预发布，**真机未验** | App 层修复：root 会话常驻 + 环境预置（`cd`/`pm`/`am`/`dpm` 之前不可用的根因是每条命令新建连接 + `execve` 传空 envp）；运行时改用 `AssetManager` 流式推送。`libdfroot.so` 与 1.2 **逐字节相同**，不改 payload |
+| 1.5 | 🧪 预发布，**真机未验** | App 层修复：root 会话常驻 + 环境预置（`cd`/`pm`/`am`/`dpm` 之前不可用的根因是每条命令新建连接 + `execve` 传空 envp）；运行时改用 `AssetManager` 流式推送。`libdfroot.so` 与 1.2 **逐字节相同**，不改 payload |
 | 1.3 | ❌ 真机 timeout | 把交付进程改到 init 域：`u:r:init:s0` 只有 11B 而代码写死 12B，且 init 无 `tcp_socket` 授权 |
 | 1.4 | ⛔ 真机 **panic→重启**，已置 draft | 占用 patch 区域头部时抹掉了宿主字段 `+0x88` |
 
@@ -38,15 +39,15 @@ adb push app/assets/sshruntime.tar.gz /data/local/tmp/
 
 1. **关不掉 SELinux**：设备合并策略里 `kernel:security` 的 `setenforce/setstat/load_policy` **0 条授权**、`permissive` 域 **0 个**；真机 `setenforce 0` 报的是 `EINVAL`（成因我**没验证**，别再当成"节点不存在"的证据）。
 2. **别占 patch 区域头部**：宿主经 `.rela.dyn` 引用 `+0x00/+0x88/+0x90/+0x1c8/+0x1d0`，`+0x88` 被覆盖 → 1.4 panic。门禁已写进 `tools/check_payload.py`（回归：1.4→FAIL、1.2/1.5→PASS）。
-3. **下一步只剩内核写原语**：`boot.img` 实测 `CONFIG_SECURITY_SELINUX_DEVELOP=y`、`RANDSTRUCT` 未开、`BTF=y`、`USER_NS` 未设置 → 偏移可离线算；候选 **CVE-2026-143204**（镜像里缺修复字段 `unhashed_state`，强烈指向未回补）。
+3. **内核写已打通（QEMU）**：`seloff`（CVE-2026-143204 → 悬垂 skb → 跨 cache → `sock_rmem_free` 表项 #10 → `atomic_sub` @ `selinux_state.enforcing`）在真 `Image` + 真策略下把 `enforcing` 由 1 变 0，**6/6 次复现**（含 KASLR 开启）。**真机仍卡在三道门**：`shell` 域无 `bpf`、`/sys/kernel/slab/*/cpu_partial` 只读、`kallsyms` 无 `CAP_SYSLOG` → 见 `docs/SELOFF.md` §4。
 
 ## 仓库
 
 ```
-exploit/      payload.S(v6) · mkinit.py · mkloader.py · scan_*.py · *.so 变体
+exploit/      payload.S(v6) · mkinit.py · mkloader.py · scan_*.py · *.so 变体 · seloff/(CVE-2026-143204 链)
 app/          MT Root 源码与 dist/*.apk
 tools/        check_apk.py · check_payload.py · extract_boot.py · mkpolicy.sh
-docs/         LOADPOLICY.md · kernel-images-analysis.md · qemu-kit/ · archive/(完整历史 README)
+docs/         LOADPOLICY.md · SELOFF.md · kernel-images-analysis.md · qemu-kit/ · archive/(完整历史 README)
 ```
 
 详细记录：[issue #2](../../issues/2)（关不掉的定论）· [issue #3](../../issues/3)（内核写候选）

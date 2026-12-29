@@ -1,6 +1,7 @@
 package xyz.mrjiang32.mtroot;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.Color;
@@ -76,6 +77,7 @@ public class MainActivity extends Activity {
     private static final String RUNTIME_VER = "2";
     /** adb push 到这里的运行时包优先于 APK 内条目（绕开全部 zip 解析） */
     private static final String STAGED_RUNTIME = "/data/local/tmp/sshruntime.tar.gz";
+    private static final String SELOFF_PATH = "/data/local/tmp/d/seloff";
     private static final String PW_CHARS =
             "abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
@@ -254,6 +256,20 @@ public class MainActivity extends Activity {
         pwp.topMargin = dp(8);
         pwp.gravity = Gravity.END;
         root.addView(pwBtn, pwp);
+
+        Button selBtn = new Button(this);
+        selBtn.setText("关闭 SELinux（实验）· 先自检");
+        selBtn.setAllCaps(false);
+        selBtn.setTextColor(C_RED);
+        selBtn.setTextSize(12);
+        selBtn.setBackground(round(C_CARD));
+        selBtn.setPadding(dp(12), dp(6), dp(12), dp(6));
+        selBtn.setOnClickListener(v -> onSelOffClicked());
+        LinearLayout.LayoutParams selp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        selp.topMargin = dp(8);
+        selp.gravity = Gravity.END;
+        root.addView(selBtn, selp);
 
         addSection(root, "日志", false);
 
@@ -484,6 +500,64 @@ public class MainActivity extends Activity {
                 setStatus(r, s);
                 showSshInfo(s);
             });
+        });
+    }
+
+    /**
+     * SELinux 关闭（实验）：CVE-2026-143204 → enforcing 1→0。
+     * 先推 seloff 资产 → --check 只读自检；**门禁不过一律不跑 --go**（实测会 kernel panic）。
+     * 门禁：bpf(MAP_CREATE) 可用、/sys/kernel/slab/<cache>/cpu_partial 可写、kallsyms 能解出地址。
+     */
+    private void onSelOffClicked() {
+        if (busy) return;
+        setBusy(true);
+        appendLog("—— SELinux 关闭（实验）——");
+        bg.execute(() -> {
+            try {
+                ensureRoot();
+                if (!streamAssetToRoot("seloff", SELOFF_PATH)) {
+                    appendLog("[!] seloff 推送失败");
+                } else {
+                    rootExec("chmod 755 " + SELOFF_PATH + " 2>&1; echo __CHMOD__", 5000);
+                    String chk = rootExec(SELOFF_PATH + " --check 2>&1", 15000);
+                    appendLog("[check] " + chk.replace('\n', ' ').trim());
+                    boolean blocked = chk.contains("DENIED") || chk.contains("不可写")
+                            || chk.contains("打码") || chk.contains("=absent");
+                    if (blocked) {
+                        appendLog("[!] 门禁未过：当前域缺少 bpf / sysfs 写 / 可读 kallsyms 之一，"
+                                + "跑 --go 会 kernel panic，已拒绝执行（详见 docs/SELOFF.md）");
+                    } else {
+                        ui.post(() -> new AlertDialog.Builder(this)
+                                .setTitle("确认关闭 SELinux？")
+                                .setMessage("将运行 CVE-2026-143204 写原语把 enforcing 置 0。\n"
+                                        + "本 boot 内不可恢复（重启才回来），期间设备上任何应用都能借道提权。\n"
+                                        + "真机未验；仅在门禁全部通过时才会走到这里。")
+                                .setNegativeButton("取消", null)
+                                .setPositiveButton("执行", (d, w) -> runSelOffGo())
+                                .show());
+                    }
+                }
+            } catch (Throwable t) {
+                appendLog("[!] " + t.getMessage());
+            } finally {
+                ui.post(() -> setBusy(false));
+            }
+        });
+    }
+
+    private void runSelOffGo() {
+        setBusy(true);
+        bg.execute(() -> {
+            try {
+                String out = rootExec(SELOFF_PATH + " --go --attempts=16 --delay-us=8 2>&1", 120000);
+                appendLog("[go] " + out.replace('\n', ' ').trim());
+                String ctx = rootExec("id -u; id -Z; getenforce 2>&1 | head -1", 5000);
+                appendLog("[i] 通道上下文: " + ctx.replace('\n', ' ').trim());
+            } catch (Throwable t) {
+                appendLog("[!] --go 异常：" + t.getMessage());
+            } finally {
+                ui.post(() -> setBusy(false));
+            }
         });
     }
 
