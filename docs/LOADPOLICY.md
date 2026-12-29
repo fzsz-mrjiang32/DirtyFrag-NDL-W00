@@ -1,5 +1,30 @@
 # 任意读写之后的 SELinux：本机的最终结论是**运行时关不掉**
 
+
+> **2026-12-29 更新（QEMU 报告 + 仓库侧独立复核，见 `docs/qemu-results/NDL-W00-2026-12-29.md` 附录 A）**
+> 真机自带的**已编译二进制策略**已定位并可复现：`vendor_boot.img` → LZ4 legacy ramdisk `@0x1000`
+> → cpio 788 条内的 `sepolicy`（`1588617 B`，`sha256 004850a8…e32ef`，v30 / 8 syms / 7 ocons）。
+> 复核脚本：`tools/verify_vendor_sepolicy.py <vendor_boot.img>`，`--expect` 比对参照值。
+> 它只做文件层面的提取与哈希核对，**不会**判定某权限是否被授予（那需要 sesearch 或解 avtab）。
+>
+> 一条**成立**的依据：`security_load_policy(1588617) -> ret=1588617` 说明该内核接受这份策略，
+> 于是"改策略再运行时 load"在格式层是通的，卡点回到授权层。
+>
+> 一条**已被我撤回**的依据：我曾写"真策略里字符串 `permissive` 出现 0 次 ⇒ 无 permissive 域"。
+> 这读法不成立 —— 编译后的策略用 type 的 flags 位表示宽容域，字面名一般不保留；
+> 而且同一份报告的运行观测里 `installd` 域出现过 `permissive=1`。设备上有宽容域，只是借不到手。
+>
+> 一条**未证伪、必须优先补做**的事：`load_policy` 这个权限名在真策略里**出现 1 次**，
+> 但"是否有条款把它授给某个域"需要解 avtab（或 `sesearch -C security -p load_policy`）。
+> 0.zip 的 CIL 分析给的是 0 条授权，那 ≠ 真策略二进制里没有 —— 本文件的 §0 定论在这一点上
+> 措辞过强，等 avtab 结论出来再定。
+>
+> 另一条**主因更换**：`setenforce 0` 的 `Invalid argument` 现在有了机制级证据
+> （VM 内实测 `-22 EINVAL` + 报告给出 `sel_write_enforce` 中 `cbz → mov x19,#-22` 的反汇编；
+> 反汇编原文仓库侧未能独立复核，见附录 A 第 2 项）。也就是说**即使拿到
+> `kernel:security { setenforce }` 授权也关不掉** —— 与 `CONFIG_SECURITY_SELINUX_DEVELOP=y`
+> 并不矛盾：该开关只决定 `sel_write_enforce` 是否存在，厂商可在函数体内硬拒。
+
 ## ⚠️ 本文档的定论已按 device kernel config 重写（见 `docs/kernel-images-analysis.md`）
 
 本节多处写着"`CONFIG_SECURITY_SELINUX_DEVELOP=n` ⇒ `struct selinux_state` 没有 `enforcing`
@@ -353,3 +378,10 @@ region[0x90..]      boot 12B(adr x8,. / sub x8,x8,#0x90 / blr x8) + v6 机器码
 `load_policy` 路线，或退回 `mtroot-1.2`（v6，只能当 Shizuku 级用）。
 
 App 侧另加：检测到 Permissive 后用 `iptables` 把 `:12345` 收紧成仅回环（重启失效）。
+
+> **Q7 已把上面那个开放项关闭**（2026-12-29，见 `docs/qemu-results/NDL-W00-2026-12-29.md` 附录 A.2）：
+> 真策略里 `load_policy` 只是 `security` 类的**权限名**，`sesearch` 统计**全策略 0 条授予**
+> （`security:setenforce` 同样 0 条），且 PR#1 的 `openat(/sys/fs/selinux/load)+write` 在
+> `u:r:init:s0` / `u:r:shell:s0` enforcing 下均 `-13 EACCES`。
+> 所以"抽真策略 → 加规则 → 运行时 load"这条路**在拿到内核写之前是死的**，
+> 本文件主路线维持作废判定；我此前"名字存在所以要留活口"的谨慎是对的方向，结论现已被数据推翻。

@@ -146,8 +146,14 @@ static int probe_143204(void)
 static void probe_143466(void)
 {
 #ifndef IPV6_ADDRFORM
-#define IPV6_ADDRFORM 7
+#define IPV6_ADDRFORM 1        /* linux/in6.h:155；7 是 IPV6_CHECKSUM */
 #endif
+/* 编译期自检：常量写错会让这个探针静默退化成一次无效测试（本仓库曾写成 7）。 */
+#ifdef IPV6_CHECKSUM
+_Static_assert(IPV6_ADDRFORM != IPV6_CHECKSUM,
+               "IPV6_ADDRFORM 与 IPV6_CHECKSUM 撞值：ADDRFORM 定义错误，探针无意义");
+#endif
+_Static_assert(IPV6_ADDRFORM == 1, "IPV6_ADDRFORM 必须为 1（linux/in6.h）");
     int s = socket(AF_INET6, SOCK_STREAM, 0);
     if (s < 0) { printf("  143466: 无 IPv6（%s）→ 不适用\n", strerror(errno)); return; }
     int v = AF_INET;

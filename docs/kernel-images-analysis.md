@@ -112,8 +112,9 @@ CONFIG_SECURITY_SELINUX_DEVELOP=y
 | CVE | 修复引入的可辨识标记 | 镜像实测 | 结论 |
 |---|---|---|---|
 | **CVE-2026-143204** TCP 角色切换 UAF（`8cc3aef0cb19`：往 `inet_connection_sock` 的空洞插 1 字节 `unhashed_state`） | 新字段名 `unhashed_state` | `icsk_pmtu_cookie` **存在**、`unhashed_state` **不存在** | **强烈指向未回补 → 适用**。三条独立证据同向：字段缺失 + `5.15` 已 EOL 未带该补丁 + ASB 2024-12 |
-| **CVE-2026-143466** `IPV6_ADDRFORM`（`31c5ea8a3296` 删分支） | 纯删代码，**无新符号** | `do_ipv6_setsockopt` 仍在 | **静态判不了**。用 §5 探针一：`setsockopt(IPPROTO_IPV6, 7, AF_INET)` → `ENOPROTOOPT`=已修，其它=未修（不竞争、不会崩） |
-| **CVE-2026-98260** exec 失败路径 CPU-timer UAF | 修复是移动 `begin_new_exec()` 里的调用点，无新符号 | `posix_cpu_timers_exit` / `exit_itimers` / `release_task` 均在 | **靠版本判**：本机 5.15.107 < 修复版本 5.15.226；触发不需要 userns → 适用性高 |
+| **CVE-2026-143466** `IPV6_ADDRFORM`（`31c5ea8a3296` 删分支） | 纯删代码，**无新符号** | `do_ipv6_setsockopt` 仍在 | **静态判不了**。用 §5 探针一：`setsockopt(IPPROTO_IPV6, **IPV6_ADDRFORM**, AF_INET)` → `ENOPROTOOPT` = 已修，其它 = 未修
+  （选项号 **1**，不是 7；`7` 是 `IPV6_CHECKSUM`。写数字是隐患，见 `docs/qemu-results/` 附录 A 末尾）（不竞争、不会崩） |
+| **CVE-2026-98260** exec 失败路径 CPU-timer UAF | 修复是移动 `begin_new_exec()` 里的调用点，无新符号 | `posix_cpu_timers_exit` / `exit_itimers` / `release_task` 均在 | 本机 `5.15.107` **早于** 修复版本 `5.15.226`，即**未回补 → 适用**。（本行原先写的是"不适用"，判据方向用反了，见 §1c。）触发不需要 userns；前置 `CONFIG_POSIX_TIMERS=y` 我已实测确认 |
 | CVE-2026-43284 DirtyFrag | — | v6 真机可用 | 已确认未修（**但它只给文件页缓存写**，给不了内核段写） |
 | CVE-2026-43500 rxrpc 变体 | 需 `rxrpc` | GKI 不含 | 不适用 |
 | CVE-2026-43499 GhostLock / io_uring 家族 | 代码在 | 你的栈几何 (-28) 与 `task_work` 语义分析 | 已由你方判死，本文不复判 |
@@ -122,7 +123,9 @@ CONFIG_SECURITY_SELINUX_DEVELOP=y
 
 * 符号名"不存在" ≠ 代码被删：`cleanup_timerqueue`、`io_poll_get_ownership` 这类
   static/被内联函数名本来就可能是 LBT 符号或根本不出现在名字表里。**我上面所有"缺失"结论里，
-  只有"修复新增字段名缺失"这一类是可信的**（即 143204）；其余必须运行时定案。
+  相对最可读的也只是"**修复新增字段名缺失**"这一类（即 143204），
+   而且它同样只是旁证：Android 常把新增的小字段塞进已有空洞、字段名未必进任何名字表，
+   所以"缺失 → 未回补"是**倾向**而不是证明。其余必须运行时定案。
 * 同理：`enforcing`/`permissive_map`/`policydb` 这些名字出现在名字表里，可作为
   "该成员在 `__randomize_layout` 后的 build 里存在"的旁证，但**偏移仍必须实测**。
 
@@ -157,3 +160,51 @@ qemu-system-aarch64 -machine virt -cpu cortex-a72 -smp 2 -m 1024 -nodefaults \
   permissive 开关在内核里是**可写的**，只是**没有任何域被授予权限**；于是"能不能关"最终归结为
   "能不能不通过 `avc_has_perm` 就改到那个 bool"，即回到内核写原语。**这条路线重新变得可评估**。
 * 1.4 的 `+0x88` 字段语义仍未反推出来；在此之前，任何占用区域头部的 payload 都不该上机。
+
+## §1c 公开先例修正（2026-12-29，检索 + 本机 config 实测）
+
+上一版把 `CVE-2026-98260` 判为「不适用，理由：修复于 5.15.226 > 本机 5.15.107」——**这个推理是错的**：
+"修复版本比本机新"只说明**本机未打补丁（即脆弱）**，我却把它写成了不适用。判据方向用反了。
+
+### 已证实的公开先例（同一时间窗，均为 HONOR 机型 + Android 内核 + arm64）
+
+| 编号 | 原语 | 目标机型 / 内核 | 与 SELinux 的关系 |
+|---|---|---|---|
+| CVE-2026-98260 | `de_thread()` 与 POSIX CPU timer 竞争 UAF | HONOR AMG-AN00（SM8650 / `6.1.157-android14-11`）、BRM-AN00、小米 aurora/nezha、三星 S9280(`6.1.162`) 等 | 移植版默认「设 permissive 直到重启」；带 `nopermissive` 时才不清 |
+| CVE-2026-53361 | AF_UNIX `__unix_gc()` vs `recv(MSG_OOB)` UAF | HONOR YLP-W00 / `6.12.58-android16` | 用 UAF **把 `selinux_state.enforcing` 自减为 0** 开宽容窗口，再改 `cred+0x44/0x34` 的 cap 字 |
+| CVE-2026-99491 | HID wacom `shared->touch_input` UAF | HONOR YLP-W00 / `6.12.58` | 伪造 `init_cred` 换 `task->cred`，并置 SELinux permissive |
+
+⇒ **荣耀设备上"内核写把 `selinux_state.enforcing` 置 0"是有公开先例的标准环节**，
+这与我们 issue #2/#3 的结论一致（运行时没有非内核写的关法，所以整条链必须落到内核写）。
+注意这些先例**都不是 5.15 GKI**，所以偏移/布局不能照抄；`cred` 的 `usage` 在部分 Android
+版本是 `atomic_t`(4B) → `uid@+4`，上游 6.1 是 `atomic_long_t` → `uid@+8`，照抄上游源码即错。
+
+### 本机（NDL-W00 `5.15.107-perf+`）对应能力的实测（从 `Image` 的 IKCFG 重解，7113 行）
+
+```text
+CONFIG_POSIX_TIMERS=y            ← timer UAF 类的**前提成立**
+CONFIG_HIGH_RES_TIMERS=y
+CONFIG_POSIX_CPU_TIMERS_TASK_WORK  **不在 config 里**  ← 竞争窗口形态与 6.1 PoC 不同，不能照搬
+CONFIG_UHID=y                    ← 53361 链里的占位/锚点载体在本机可用
+CONFIG_UNIX=y  CONFIG_MEMBARRIER=y
+CONFIG_TRACING=y                 ← 但先例用 tracefs 的 skb:kfree_skb 记录做泄漏判定，
+                                   Android boot-to-user 通常 cmdline 关 ftrace，且 shell 域无 tracefs 授权
+CONFIG_PANIC_ON_OOPS=y           ← 失手即重启（与真机 1.4 panic 观察一致）
+CONFIG_SLAB_FREELIST_HARDENED=y + CONFIG_SLAB_FREELIST_RANDOM=y
+                                   ← 先例里"512 个 kmalloc-256 载体"的占位仍需先过 freelist 混淆
+CONFIG_INIT_ON_ALLOC_DEFAULT_ON / _FREE_  均为 not set   ← 未被清零，占位可行（这点比部分机型有利）
+CONFIG_RANDOMIZE_BASE=y  CONFIG_CFI_CLANG=y  CONFIG_SHADOW_CALL_STACK=y  CONFIG_ARM64_PTR_AUTH=y
+CONFIG_MODULE_SIG_FORCE=y（见 §1a）
+```
+
+### 因此对 #3 候选清单的修正（只改判定方法，不新增"已确认可用"）
+
+1. **不要再拿"修复版本 > 本机"当不适用理由**，正确读法是"本机未修 → 脆弱"；判不适用必须另有依据
+   （子系统未编入、必需 config 缺失、代码路径被 vendor 改动）。
+2. 值得为 5.15 单独核对的三处：`itimer` 结构布局（5.15 vs 6.1 的 `k_itimer` 字段序）、
+   `struct cred.usage` 宽度、以及 `posix_cpu_timers_work` 是否走 task_work。这三项**没有一台设备的
+   `/proc/kallsyms` + BTF 就无法定**，仍是 Q5 那条待复核项的下游。
+3. 53361 那条链值得单独评估：它只需要 AF_UNIX（本机有）+ 可控 `kmalloc-256` 载体（UHID 本机开），
+   **不依赖 `msg_msg`**（本机 `POSIX_MQUEUE is not set` 已废掉 msg_msg 喷路）——
+   这正是 Q10 卡点（`skbuff_fclone_cache` ≠ `kmalloc-512`）的一个可能绕法：
+   先例里悬垂对象是 **skb 被 `kmalloc-256` 载体回收**，不是 fclone cache。

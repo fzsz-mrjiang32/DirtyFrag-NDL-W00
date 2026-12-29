@@ -1,0 +1,9 @@
+{
+  "source": "GitHub release mtroot-1.2 asset xyz.mrjiang32.mtroot-1.2.apk :: lib/arm64-v8a/libdfroot.so",
+  "obtained": "2026-12-29",
+  "sha256": "35aff9c97dc091da24889e33d5a6462d195b27a9a2fa57bd41f0b1246b95c747",
+  "size": 125224,
+  "region": "0x1df10:0x1e0e0",
+  "host_field_0x88": "4700000000000000",
+  "note": "这是 1.2/1.5 实际发布并跑通过的那一份；基线必须与发布件一致，不能与被检文件同目录自比。"
+}

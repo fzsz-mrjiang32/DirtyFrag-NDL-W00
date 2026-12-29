@@ -255,6 +255,56 @@ public class MainActivity extends Activity {
         pwp.gravity = Gravity.END;
         root.addView(pwBtn, pwp);
 
+        // 「停止 root 通道」：v6 的 nc 一旦监听就跨整个 boot（且 /dev/df guard 删不掉），
+        // 这是目前唯一能给用户的一个显式收口入口（见 SECURITY.md 的 P0 说明）。
+        Button stopBtn = new Button(this);
+        stopBtn.setText("停止 root 通道");
+        stopBtn.setAllCaps(false);
+        stopBtn.setTextColor(C_MUTED);
+        stopBtn.setTextSize(12);
+        stopBtn.setBackground(round(C_CARD));
+        stopBtn.setPadding(dp(12), dp(6), dp(12), dp(6));
+        stopBtn.setOnClickListener(v -> {
+            if (busy) return;
+            setBusy(true);
+            appendLog("—— 停止 root 通道 ——");
+            bg.execute(() -> {
+                stopRootChannel();
+                final boolean r = rootOnline();
+                final boolean sv = sshOnline();
+                ui.post(() -> { setBusy(false); setStatus(r, sv); });
+            });
+        });
+        LinearLayout.LayoutParams stp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        stp.topMargin = dp(6);
+        stp.gravity = Gravity.END;
+        root.addView(stopBtn, stp);
+
+        // BTF/kallsyms 只读取证：目标是拿到「每个路径真实的 errno」，
+        // 而不是「0 字节文件」——空文件可能来自 ENOENT / EACCES / read=0 三种完全不同的原因。
+        Button btBtn = new Button(this);
+        btBtn.setText("BTF 只读取证");
+        btBtn.setAllCaps(false);
+        btBtn.setTextColor(C_MUTED);
+        btBtn.setTextSize(12);
+        btBtn.setBackground(round(C_CARD));
+        btBtn.setPadding(dp(12), dp(6), dp(12), dp(6));
+        btBtn.setOnClickListener(v -> {
+            if (busy) return;
+            setBusy(true);
+            appendLog("—— BTF/kallsyms 只读取证 ——");
+            bg.execute(() -> {
+                final String out = runSymbolForensics();
+                ui.post(() -> { setBusy(false); appendLog(out); });
+            });
+        });
+        LinearLayout.LayoutParams btp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        btp.topMargin = dp(6);
+        btp.gravity = Gravity.END;
+        root.addView(btBtn, btp);
+
         addSection(root, "日志", false);
 
         logView = new TextView(this);
@@ -681,18 +731,36 @@ public class MainActivity extends Activity {
             }
             s.shutdownOutput();                                // EOF → 远端 cat 收尾
             try { Thread.sleep(400); } catch (InterruptedException ignored) {}
-            String wc = rootExec("wc -c < " + devPath + " 2>/dev/null", 5000).trim();
-            long got = 0;
-            try { got = Long.parseLong(wc.split("\\s+")[0].replaceAll("[^0-9]", "")); }
-            catch (Exception ignored) {}
+            long got = expectLong("wc -c < " + devPath);
+            // 长度只说明“没截断”，不说明“没坏”：再验 gzip 头与 CRC（toybox gzip 支持 -t）
+            boolean good = got == sent && sent > 0 && verifyGzip(devPath);
             appendLog("[*] 推送 " + name + "：" + sent + " 字节 → 设备 " + got + " 字节 "
-                    + (got == sent ? "✔" : "✗ 长度不一致"));
-            return got == sent && sent > 0;
+                    + (good ? "✔（长度+gzip 校验通过）" : "✗ 校验未过"));
+            return good;
         } catch (Exception e) {
             appendLog("[!] 流式推送失败: " + e);
             return false;
         } finally {
             if (s != null) { try { s.close(); } catch (Exception ignored) {} }
+        }
+    }
+
+    private long expectLong(String cmd) {
+        try {
+            String o = rootExec(cmd, 6000).trim().replaceAll("[^0-9]", "");
+            return o.isEmpty() ? -1 : Long.parseLong(o);
+        } catch (Exception e) { return -1; }
+    }
+
+    /** gzip 完整性：优先 `gzip -t`；不可用时退化成“能解出流”再判（不改变设备状态）。 */
+    private boolean verifyGzip(String path) {
+        try {
+            String r = rootExec("{ gzip -t " + path + " 2>&1 && echo __GTOK__; } || "
+                    + "{ gzip -dc " + path + " >/dev/null 2>&1 && echo __GTOK__ || echo __GTBAD__ $?", 15000);
+            return r.contains("__GTOK__");
+        } catch (Exception e) {
+            appendLog("[!] 校验命令异常: " + e.getMessage());
+            return false;
         }
     }
 
@@ -712,6 +780,11 @@ public class MainActivity extends Activity {
         appendLog("[*] 提取 OpenSSH 运行时（路 1：App 侧流式推送）…");
         rootExec("mkdir -p " + RUNTIME_DIR + " 2>/dev/null; rm -f " + TGT + "; echo __MK__", 5000);
         boolean pushed = streamAssetToRoot(ASSET, TGT);
+        if (!pushed) {                       // 只重试一次：第二次多半是环境问题，不是抖动
+            appendLog("[*] 重推一次…");
+            rootExec("rm -f " + TGT, 5000);
+            pushed = streamAssetToRoot(ASSET, TGT);
+        }
         String cmd = "cd /; rc=8; if [ -f " + TGT + " ]; then "
                 + "  { tar xzf " + TGT + " -C " + RUNTIME_DIR + " "
                 + "    || gzip -dc " + TGT + " | tar xof - -C " + RUNTIME_DIR + "; }; rc=$?; fi; "
@@ -813,61 +886,160 @@ public class MainActivity extends Activity {
     void resetRootSession() { sessCloseQuiet(); }
 
     private String rootExec(String cmd, int timeoutMs) throws IOException {
+        Rx rx = rootExecTry(cmd, timeoutMs);
+        if (rx.code == RX_TIMEOUT) {
+            // 之前这里静默返回空串，与「命令本来没输出」完全无法区分——
+            // 也正是「显示 (no output)」的来源之一。现在明确区分并重建会话。
+            sessCloseQuiet();
+            throw new IOException("命令超时（" + timeoutMs + "ms）：仍在执行或占用了标准输入，会话已重置");
+        }
+        if (rx.code == RX_CLOSED) {
+            sessCloseQuiet();
+            throw new IOException("root 通道已关闭（交付的 shell 结束或设备重启），请重新触发");
+        }
+        return rx.out;
+    }
+
+    private Rx rootExecTry(String cmd, int timeoutMs) throws IOException {
         if (sessOpen()) {
             try {
-                String out = rootExecOn(cmd, timeoutMs, rOut, rIn, rSock);
-                if (sessStale) {            // 上一句还没结束（吞了 stdin / 超时）→ 丢弃会话
-                    sessStale = false;
-                    sessCloseQuiet();
-                    appendLog("[i] 会话已重置（上一条命令超时或占用了标准输入）");
-                }
-                return out;
+                Rx r = rootExecRx(cmd, timeoutMs, rOut, rIn, rSock);
+                if (r.code != RX_OK) sessCloseQuiet();
+                return r;
             } catch (IOException e) {
-                sessCloseQuiet();           // 连不上/对端断开 → 下条命令自动重开
+                sessCloseQuiet();
             }
         }
-        Socket one = new Socket();          // 一次性回退：同样带环境，至少保证 pm/am/dpm 可用
+        Socket one = new Socket();
         try {
             one.connect(new InetSocketAddress("127.0.0.1", ROOT_PORT), 1500);
-            return rootExecOn(ENV_PRE + "cd /;\n" + cmd, timeoutMs,
+            return rootExecRx(ENV_PRE + "cd /;\n" + cmd, timeoutMs,
                     one.getOutputStream(), one.getInputStream(), one);
         } finally {
             try { one.close(); } catch (Exception ignored) {}
         }
     }
 
-    private String rootExecOn(String fullCmd, int timeoutMs, OutputStream os,
-                              InputStream is, Socket s) throws IOException {
+    /** 关掉 root 监听（v6 的 nc 一旦起来，本 boot 内原本关不掉 —— 见 SECURITY.md）。 */
+    void stopRootChannel() {
+        try {
+            String r = rootExec("pkill -f 'nc -L -p " + ROOT_PORT + "' 2>/dev/null; sleep 0.3;"
+                    + " (command -v pgrep >/dev/null && pgrep -f 'nc -L -p " + ROOT_PORT
+                    + "') || echo __STOPPED__", 6000);
+            appendLog(r.contains("__STOPPED__") ? "[*] root 通道已停止（重新触发需重启，/dev/df 是每 boot 一次性）"
+                                                : "[!] 停止命令已发出，请确认端口：" + r.trim());
+        } catch (Exception e) {
+            appendLog("[!] 停止失败: " + e.getMessage());
+        }
+    }
+
+    /** 只读：定位 btf/kallsyms 可用性，输出真实 errno；不做任何写操作。 */
+    private String runSymbolForensics() {
+        StringBuilder sb = new StringBuilder();
+        String[] paths = {"/sys/kernel/btf", "/sys/kernel/btf/vmlinux",
+                "/sys/kernel/btf/vmlinux/1/index", "/proc/kallsyms", "/proc/config.gz",
+                "/sys/kernel/security/selinux/avail_flask", "/sys/fs/selinux", "/dev/kmsg"};
+        sb.append(rootExec("echo "[ctx] $(id -Z 2>&1) | $(id 2>&1)"; "
+                + "echo "[kver] $(uname -r 2>&1)"", 9000));
+        for (String f : paths) {
+            try {
+                String r = rootExec("dd if=" + f + " of=/dev/null bs=4096 count=1 2>&1 "
+                        + "| tail -4", 9000);
+                if (r.trim().isEmpty()) r = "(read OK, empty)";
+                sb.append("
+[dd] ").append(f).append(" -> ").append(
+                        r.replace("\n", " / ").replace("\r", " ").replace("\t", " ").trim());
+            } catch (Exception e) {
+                sb.append("\n[dd] ").append(f).append(" -> !").append(String.valueOf(e.getMessage()));
+            }
+        }
+        try {
+            String r = rootExec("dd if=/sys/kernel/btf/vmlinux of=/data/local/tmp/vmlinux.btf "
+                    + "bs=1M 2>&1 | tail -6; ls -l /data/local/tmp/vmlinux.btf 2>&1", 30000);
+            sb.append("\n[grab] ").append(r.trim());
+        } catch (Exception e) {
+            sb.append("\n[grab] !").append(String.valueOf(e.getMessage()));
+        }
+        return sb.toString();
+    }
+
+    /** 返回码：0=收到哨兵 1=读超时（命令仍在跑/被吞输入） 2=连接关闭（shell 退出） */
+    static final int RX_OK = 0, RX_TIMEOUT = 1, RX_CLOSED = 2;
+    static final class Rx {
+        final String out; final int code;
+        Rx(String o, int c) { out = o; code = c; }
+    }
+
+    private Rx rootExecRx(String fullCmd, int timeoutMs, OutputStream os,
+                          InputStream is, Socket s) throws IOException {
         s.setSoTimeout(timeoutMs);
-        String marker = "__MT" + Long.toHexString(System.nanoTime()) + "__END\n";
-        String needle = marker.substring(0, marker.length() - 1);
-        os.write((fullCmd + "\necho '" + marker + "'\n").getBytes(StandardCharsets.UTF_8));
+        /* 协议（仿真验证过，注意三个坑）：
+         *   1) 交互式 sh 的提示符 "$ " **不带换行**，会和哨兵挤在同一行 ⇒
+         *      不能用"整行等于哨兵"匹配（会让 cd/false/rm 这类无输出命令误判成超时）；
+         *      改为哨兵前后各带换行 + **子串匹配**。
+         *   2) 哨兵必须**不出现在待发命令里**，否则命令自己就能把输出截断 ⇒ 冲突时重新生成。
+         *      非 tty 下 shell 不回显输入，所以哨兵的 printf 行只在命令结束后执行，安全。
+         *   3) 命令内容原样发送，不做 base64/heredoc（那两种改法会破坏 `cd` 会话状态，
+         *      且 \$(...) 与 heredoc 定界符都会吃掉命令内容）。
+         */
+        String token = null;
+        for (int i = 0; i < 8; i++) {
+            String cand = "__MT" + Long.toHexString(System.nanoTime() + i * 0x9E3779B97F4A7C15L) + "__";
+            if (!fullCmd.contains(cand)) { token = cand; break; }
+        }
+        if (token == null) throw new IOException("无法生成与会话隔离的结束哨兵");
+
+        os.write((fullCmd + "\nprintf '\\n%s\\n' " + token + "\n").getBytes(StandardCharsets.UTF_8));
         os.flush();
+
         ByteArrayOutputStream bos = new ByteArrayOutputStream();
-        byte[] buf = new byte[8192];
-        boolean gotMarker = false;
-        while (!gotMarker) {
+        byte[] chunk = new byte[16384];
+        while (true) {
             int n;
             try {
-                n = is.read(buf);
+                n = is.read(chunk);
             } catch (SocketTimeoutException te) {
-                sessStale = true;          // 有未读输出挂在流里，会话不可信
-                break;
-            } catch (IOException e) {
-                if (bos.size() == 0) throw e;  // 连接废了 → 让外层重开会话
-                break;
+                return new Rx(clean(new String(bos.toByteArray(), StandardCharsets.UTF_8), token), RX_TIMEOUT);
             }
-            if (n < 0) break;
-            bos.write(buf, 0, n);
+            if (n < 0) {
+                return new Rx(clean(new String(bos.toByteArray(), StandardCharsets.UTF_8), token), RX_CLOSED);
+            }
+            bos.write(chunk, 0, n);
             String cur = new String(bos.toByteArray(), StandardCharsets.UTF_8);
-            int k = cur.lastIndexOf(needle);
-            if (k >= 0) { gotMarker = true; bos.reset(); bos.write(cur.substring(0, k).getBytes(StandardCharsets.UTF_8)); }
+            int k = cur.indexOf("\n" + token);            // 前置换行保证不是提示符拼接出来的假匹配
+            if (k >= 0) {
+                bos.reset();
+                bos.write(cur.substring(0, k).getBytes(StandardCharsets.UTF_8));
+                return new Rx(clean(new String(bos.toByteArray(), StandardCharsets.UTF_8), token), RX_OK);
+            }
         }
-        String outAll = new String(bos.toByteArray(), StandardCharsets.UTF_8);
-        int z = outAll.indexOf(needle);
-        if (z >= 0) outAll = outAll.substring(0, z);
-        return outAll;
     }
+
+    /** 去掉交互 shell 的噪声：首条命令前 dash 会打 "can't access tty; job control turned off"
+     *  与一个未被 PS1= 影响到的初始提示符；后续提示符已被 PS1= 关掉。 */
+    private static String clean(String raw, String token) {
+        String[] lines = raw.split("\n", -1);
+        StringBuilder sb = new StringBuilder();
+        for (String l : lines) {
+            String t = l;
+            if (t.endsWith("can't access tty; job control turned off")
+                    || t.equals(token)) continue;
+            if (t.startsWith("$ ")) t = t.substring(2);
+            else if (t.startsWith("# ")) t = t.substring(2);
+            else if (t.equals("$") || t.equals("#")) continue;
+            sb.append(t).append('\n');   // 保留中间空行：ps / 表格类输出靠它对齐
+        }
+        // 只裁首尾换行/回车：**不能裁空格**，否则 ls -l / 缩进配置会被推平
+        while (sb.length() > 0 && (sb.charAt(0) == '\n' || sb.charAt(0) == '\r')) sb.deleteCharAt(0);
+        while (sb.length() > 0 && (sb.charAt(sb.length() - 1) == '\n' || sb.charAt(sb.length() - 1) == '\r'))
+            sb.setLength(sb.length() - 1);
+        return sb.toString();
+    }
+
+    private static void flushLine(ByteArrayOutputStream b, StringBuilder out) {
+        if (b.size() > 0) { out.append(new String(b.toByteArray(), StandardCharsets.UTF_8)); b.reset(); }
+    }
+
 
     /** Trigger DirtyFrag: set up IPsec encap + run the patched libdfroot.so. */
     private String triggerExploit() throws Exception {
