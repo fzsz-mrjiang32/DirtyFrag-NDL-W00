@@ -26,10 +26,12 @@
    我从 `vendor_boot.img` 独立复现）经 `sesearch` 统计
    **全策略 0 条 `security:load_policy`、0 条 `security:setenforce`**。
    `init` 只有 `compute_av/compute_create`，`kernel` 只有 `setcheckreqprot`。
-2. ~~**无宽容域**~~ —— **撤回**。我曾用"真策略里字符串 `permissive` 出现 0 次"支撑这一条，
-   那是错的：编译后的策略里宽容域是 type 的 flags 位，字面名通常不保留，`count=0` 说明不了任何事。
-   更直接的反证就在同一份报告里：`installd` 域的运行观测出现过 `permissive=1`。
-   **这台设备上有宽容域，只是借不到我们手里。**
+2. **（未决，不作依据）"没有宽容域"**：我早先用字符串 `permissive` 计数 0 支撑它，
+   随后又用 `installd` 的 `permissive=1` 把它整个撤回——**那次撤回是过急的**：
+   内核审计行的 `permissive=` 把"全局宽容"和"域级宽容"合并成同一个 1，
+   而那条日志出现在 enforce=0 的基线段里，所以它推不出"存在宽容域"。
+   两头都没证成。要定论请用能区分两者的实验（见 qemu 报告附录 A）。
+   **下面第一层的结论不依赖这一条**，只剩第 1、3 条支撑。
 3. **就算有授权也没用**：`sel_write_enforce` 在 `avc_has_perm` 之前就用
    `cbz w8 → mov x19,#-22` 硬拒写入 `0`（VM 实测 `-EINVAL`；反汇编原文我**未**复核，缺 aarch64 objdump）。
 
