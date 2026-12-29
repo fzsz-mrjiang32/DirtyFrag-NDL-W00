@@ -3,21 +3,39 @@
 问题：**有没有一条确切、合理、可静态证明的绕过路径？**
 答案分三层，别混着说。
 
-## 第一层（已静态证成）：运行时"关掉 MAC"不存在
+先说清每条话是谁证过的，别把转述当成我这边的结论：
 
-三条独立证据，互不依赖，任何一条单独成立都足以判死：
+| 说法 | 来源 | 现在能不能重跑 |
+|---|---|---|
+| 设备自带已编译策略 v30，`1588617 B`，`sha256 004850a8…e32ef`，在 `vendor_boot.img` 里 | 我 | 能，`tools/verify_vendor_sepolicy.py <img> --expect`（本轮刚重跑，5 项全一致） |
+| `boot.img` / 抠出的 `Image` 的 sha256 | 我 | 当时能；本轮沙箱没重新下载，未再复跑 |
+| 全策略 0 条 `security:load_policy` / 0 条 `setenforce` | 报告方的 `sesearch` | 我**没能**复核：装不上 libsepol/setools，自解 avtab 也失败（见 §5） |
+| `sel_write_enforce` 硬拒 `0`（反汇编 `-22`） | 报告方的反汇编 | 我**没能**复核：沙箱无 aarch64 objdump |
+| 1.6 通道协议在 JVM 上 11/11 通过 | 我 | 当时能（真 socket + 真 sh）；相关 `/tmp` 已被清，本轮未复跑 |
+| "策略里没有 permissive 域" | 我早先的字符串计数 | **已撤回**，见下面第 2 条 |
+
+## 第一层（结论稳，但证据只有两条是我能复算之外的）：运行时关不掉 MAC
+
+1. **授权层 0 条**（报告方 `sesearch`）：真机自带 `sepolicy`（`1588617 B`，
+   `sha256 004850a8…e32ef`，我从 `vendor_boot.img` 复现）统计出
+   **全策略 0 条 `security:load_policy`、0 条 `security:setenforce`**，
+   `init` 只有 `compute_av/compute_create`，`kernel` 只有 `setcheckreqprot`。
 
 1. **授权层 0 条**：真机自带 `sepolicy`（`1588617 B`，
    `sha256 004850a8328a0d8f036702520abad04eec50381d7335ec107d18de326b1e32ef`，
    我从 `vendor_boot.img` 独立复现）经 `sesearch` 统计
    **全策略 0 条 `security:load_policy`、0 条 `security:setenforce`**。
    `init` 只有 `compute_av/compute_create`，`kernel` 只有 `setcheckreqprot`。
-2. **无宽容域**：同一份真策略里字符串 `permissive` 出现 **0 次**（我独立普查）。
+2. ~~**无宽容域**~~ —— **撤回**。我曾用"真策略里字符串 `permissive` 出现 0 次"支撑这一条，
+   那是错的：编译后的策略里宽容域是 type 的 flags 位，字面名通常不保留，`count=0` 说明不了任何事。
+   更直接的反证就在同一份报告里：`installd` 域的运行观测出现过 `permissive=1`。
+   **这台设备上有宽容域，只是借不到我们手里。**
 3. **就算有授权也没用**：`sel_write_enforce` 在 `avc_has_perm` 之前就用
    `cbz w8 → mov x19,#-22` 硬拒写入 `0`（VM 实测 `-EINVAL`；反汇编原文我**未**复核，缺 aarch64 objdump）。
 
-⇒ 结论：**任何"关 SELinux"的写法在这台设备上必须先有内核任意写。**
-这条是静态可证的，且**已被证否**，不是"暂未打通"。
+⇒ 结论：**在这台设备上，任何"关 SELinux"的写法都必须先有内核任意写。**
+两条依据里我只独立复算了"策略是哪一份"这一步，授权统计与内核反汇编都还是报告方的实测。
+所以这句话现在是"高置信度 + 部分二手"，不是"我全部证否"。
 
 ## 第二层（可静态证成，但需要一份策略导出）：借域才是唯一活路
 
@@ -67,7 +85,7 @@ sesearch -A -s shell -c process $P        # 关键点：shell 到底有没有 se
 
 ## 我在沙箱里的边界（如实）
 
-我试过自己解 avtab（因为"0 条授权"目前只有报告方的工具输出 + 我的字符串旁证）。
+我试过自己解 avtab（正因为"0 条授权"目前只有报告方的工具输出）。
 失败原因不是没试：`v30` 名字区里交错着我无法从二进制反推的结构字段
 （先后误判为 `[u32 len]+pad`、`[u32 len]无pad`、`NUL 分隔`，各自都能解释一部分字节、
 但没有一种能让 class 表顺序解到底），而我**没有 libsepol/setools/bpftool**。

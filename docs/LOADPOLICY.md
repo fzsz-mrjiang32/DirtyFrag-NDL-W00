@@ -4,11 +4,15 @@
 > **2026-12-29 更新（QEMU 报告 + 仓库侧独立复核，见 `docs/qemu-results/NDL-W00-2026-12-29.md` 附录 A）**
 > 真机自带的**已编译二进制策略**已定位并可复现：`vendor_boot.img` → LZ4 legacy ramdisk `@0x1000`
 > → cpio 788 条内的 `sepolicy`（`1588617 B`，`sha256 004850a8…e32ef`，v30 / 8 syms / 7 ocons）。
-> 复核脚本：`tools/verify_vendor_sepolicy.py`（本仓库，纯 python，无需 setools/KVM）。
+> 复核脚本：`tools/verify_vendor_sepolicy.py <vendor_boot.img>`，`--expect` 比对参照值。
+> 它只做文件层面的提取与哈希核对，**不会**判定某权限是否被授予（那需要 sesearch 或解 avtab）。
 >
-> 两条**升级后的依据**：真策略内字符串 `permissive` 出现 **0 次**（"无 permissive 域"此前只能从
-> `.cil` 推断）；`security_load_policy(1588617) -> ret=1588617` 说明**该内核接受这份策略**，
-> 于是"改策略再运行时 load"在**格式层**是通的，卡点回到**授权层**。
+> 一条**成立**的依据：`security_load_policy(1588617) -> ret=1588617` 说明该内核接受这份策略，
+> 于是"改策略再运行时 load"在格式层是通的，卡点回到授权层。
+>
+> 一条**已被我撤回**的依据：我曾写"真策略里字符串 `permissive` 出现 0 次 ⇒ 无 permissive 域"。
+> 这读法不成立 —— 编译后的策略用 type 的 flags 位表示宽容域，字面名一般不保留；
+> 而且同一份报告的运行观测里 `installd` 域出现过 `permissive=1`。设备上有宽容域，只是借不到手。
 >
 > 一条**未证伪、必须优先补做**的事：`load_policy` 这个权限名在真策略里**出现 1 次**，
 > 但"是否有条款把它授给某个域"需要解 avtab（或 `sesearch -C security -p load_policy`）。

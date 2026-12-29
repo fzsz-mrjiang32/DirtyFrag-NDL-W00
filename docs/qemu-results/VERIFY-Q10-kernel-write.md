@@ -3,7 +3,7 @@
 只记录**仓库侧（无 KVM、无 aarch64 objdump）能自己复现**的部分。材料：`uploads/images.7z`
 解出的 `boot.img` → `Image`（`sha256 1ac5de3eb5de80b7…`，与前两轮一致）。
 
-## 1. config 依据逐条复现 ✔（从 Image 的 `IKCFG_ST` 解出 7113 行）
+## 1. config 依据逐条复现（从 Image 的 `IKCFG_ST` 解出 7113 行）
 
 ```text
 # CONFIG_SYSVIPC is not set                  ← msg_msg 堆喷不可用（msgget 恒 ENOSYS）
@@ -25,8 +25,8 @@ CONFIG_KALLSYMS_ALL=y  CONFIG_DEBUG_INFO_BTF=y
 CONFIG_STATIC_USERMODEHELPER=y  CONFIG_MODULE_SIG_FORCE=y  CONFIG_USER_NS is not set
 ```
 
-⇒ **Q10 的三条否定项我全部独立确认**，堆喷路线的地基确实塌了；另外我多确认了一条：
-`POSIX_MQUEUE` 同样未开，所以连"换 mqueue 喷"这条路也不存在。
+⇒ Q10 的三条否定项我都独立确认了，堆喷路线的地基确实塌了。另外多确认一条：
+`POSIX_MQUEUE` 也未开，所以"换 mqueue 喷"同样不存在。
 
 ## 2. 我复核 `ldaddl [x?, #0x1ac]` 的全过程（结论：**我的搜法是错的**）
 
@@ -122,15 +122,35 @@ img+0x957508  get_selinux_enforcing_from_kernel:
    入口暴露给用户态，那就是一个**可读的 enforcing 真值来源**——正好是 issue #6 想要的
    （不要信 `getenforce`/errno，要用真动作判定）。需要在真机上找它的调用者。
 
-## 7. 因此真正卡点收敛成一个：**运行时符号/偏移泄漏**
+## 7. 卡点收敛成一个：运行时符号/偏移泄漏
 
-`DEVMEM` ✗ `PROC_KCORE` ✗ `KALLSYMS` 静态 ✗ 我的 BTF 解析 ✗ —— 四条全废。
-剩下的唯一廉价通道是**真机自己的 `/sys/kernel/btf/vmlinux`**：`CONFIG_DEBUG_INFO_BTF=y`
-已确认，该文件通常 uid 2000 也可读。我们已经有 root 通道。
+静态这四条都断了：`DEVMEM` 未开、`PROC_KCORE` 未开、Image 里没有可解析的 kallsyms 名字表（§6）、
+我自己写的 BTF 解析器不通（含拿本机已知正确 BTF 做基准那次）。
+
+**这里撤回一条我自己给过的建议**：前面（以及 `docs/qemu-results/NDL-W00-2026-12-29.md` 附录 C
+之外）我说过"把真机 `/sys/kernel/btf/vmlinux` dd 回来，我就能自己复核 Q5"。
+实践结论是**别这么做**：我连本机一份已知正确的 BTF 都没解开（头是 `0xEB9F` = split/BTF_EXT，
+字段布局跟 `btf.h` 的常规推断不一致），回传二进制只会让两边一起卡住。
+另外我当时写的"该文件通常 uid 2000 也可读"也**没有验证过**——它恰恰是被 `dd` 打成 0 字节的那个文件。
+
+正确的取法，二选一，都要**文本**：
 
 ```sh
-dd if=/sys/kernel/btf/vmlinux of=/data/local/tmp/vmlinux.btf   # 经 root 通道
+# A. 直接给地址，比偏移更贴近我们要做的事（KALLSYMS_ALL=y 已确认）
+cat /proc/kallsyms | grep -E 'selinux_state|__sock_wfree|sock_wfree|tcp_wfree|kallsyms_lookup_name$'
+
+# B. 要结构偏移就用 btf 工具吐文本，不要 blob
+bpftool btf dump file /sys/kernel/btf/vmlinux format raw | grep -A 40 \
+  -E '^(struct|union) (selinux_state|ebitmap_node|policydb|selinux_policy) '
 ```
-拿到它之后：BTF 是**未压缩、格式有公开规范**的 raw blob，成员偏移可直接解，
-Q5 的全部数字（含 `permissive_map`、`startbit`）都能在仓库侧独立复核，
-不再需要报告方自证工具。→ 这是目前性价比最高的一步，且必须设备侧配合。
+
+A 只需要一个能读 `/proc/kallsyms` 的上下文（我们的 root 通道即可）。
+注意 `kptr_restrict` 的实际取值要在设备上读一下（`cat /proc/sys/kernel/kptr_restrict`）——
+非 root 时地址大概率被打成 0，这个我没在 NDL-W00 上验过，不写死。
+
+B 需要设备或任意一台装了 bpftool 的机器来解那个 blob。
+
+顺带：这次回传失败并不等于"BTF 不存在"。那个 tar 里的 `vmlinux.btf` 是 **0 字节**，
+而 0 字节可能是 ENOENT、EACCES、或 read()==0 三种不同成因，**光凭空文件分不出来**；
+我此前在附录 A 里把它当作已经排除的选项来叙述，这一步跳得太快。诊断命令见
+`docs/qemu-results/NDL-W00-2026-12-29.md` 附录 C。

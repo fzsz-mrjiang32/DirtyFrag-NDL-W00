@@ -112,8 +112,9 @@ CONFIG_SECURITY_SELINUX_DEVELOP=y
 | CVE | 修复引入的可辨识标记 | 镜像实测 | 结论 |
 |---|---|---|---|
 | **CVE-2026-143204** TCP 角色切换 UAF（`8cc3aef0cb19`：往 `inet_connection_sock` 的空洞插 1 字节 `unhashed_state`） | 新字段名 `unhashed_state` | `icsk_pmtu_cookie` **存在**、`unhashed_state` **不存在** | **强烈指向未回补 → 适用**。三条独立证据同向：字段缺失 + `5.15` 已 EOL 未带该补丁 + ASB 2024-12 |
-| **CVE-2026-143466** `IPV6_ADDRFORM`（`31c5ea8a3296` 删分支） | 纯删代码，**无新符号** | `do_ipv6_setsockopt` 仍在 | **静态判不了**。用 §5 探针一：`setsockopt(IPPROTO_IPV6, 7, AF_INET)` → `ENOPROTOOPT`=已修，其它=未修（不竞争、不会崩） |
-| **CVE-2026-98260** exec 失败路径 CPU-timer UAF | 修复是移动 `begin_new_exec()` 里的调用点，无新符号 | `posix_cpu_timers_exit` / `exit_itimers` / `release_task` 均在 | **靠版本判**：本机 5.15.107 < 修复版本 5.15.226；触发不需要 userns → 适用性高 |
+| **CVE-2026-143466** `IPV6_ADDRFORM`（`31c5ea8a3296` 删分支） | 纯删代码，**无新符号** | `do_ipv6_setsockopt` 仍在 | **静态判不了**。用 §5 探针一：`setsockopt(IPPROTO_IPV6, **IPV6_ADDRFORM**, AF_INET)` → `ENOPROTOOPT` = 已修，其它 = 未修
+  （选项号 **1**，不是 7；`7` 是 `IPV6_CHECKSUM`。写数字是隐患，见 `docs/qemu-results/` 附录 A 末尾）（不竞争、不会崩） |
+| **CVE-2026-98260** exec 失败路径 CPU-timer UAF | 修复是移动 `begin_new_exec()` 里的调用点，无新符号 | `posix_cpu_timers_exit` / `exit_itimers` / `release_task` 均在 | 本机 `5.15.107` **早于** 修复版本 `5.15.226`，即**未回补 → 适用**。（本行原先写的是"不适用"，判据方向用反了，见 §1c。）触发不需要 userns；前置 `CONFIG_POSIX_TIMERS=y` 我已实测确认 |
 | CVE-2026-43284 DirtyFrag | — | v6 真机可用 | 已确认未修（**但它只给文件页缓存写**，给不了内核段写） |
 | CVE-2026-43500 rxrpc 变体 | 需 `rxrpc` | GKI 不含 | 不适用 |
 | CVE-2026-43499 GhostLock / io_uring 家族 | 代码在 | 你的栈几何 (-28) 与 `task_work` 语义分析 | 已由你方判死，本文不复判 |
@@ -122,7 +123,9 @@ CONFIG_SECURITY_SELINUX_DEVELOP=y
 
 * 符号名"不存在" ≠ 代码被删：`cleanup_timerqueue`、`io_poll_get_ownership` 这类
   static/被内联函数名本来就可能是 LBT 符号或根本不出现在名字表里。**我上面所有"缺失"结论里，
-  只有"修复新增字段名缺失"这一类是可信的**（即 143204）；其余必须运行时定案。
+  相对最可读的也只是"**修复新增字段名缺失**"这一类（即 143204），
+   而且它同样只是旁证：Android 常把新增的小字段塞进已有空洞、字段名未必进任何名字表，
+   所以"缺失 → 未回补"是**倾向**而不是证明。其余必须运行时定案。
 * 同理：`enforcing`/`permissive_map`/`policydb` 这些名字出现在名字表里，可作为
   "该成员在 `__randomize_layout` 后的 build 里存在"的旁证，但**偏移仍必须实测**。
 

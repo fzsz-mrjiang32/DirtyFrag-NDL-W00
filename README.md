@@ -12,7 +12,7 @@ HONOR NDL-W00（Android 14 / MagicOS 8.0 / `5.15.107-perf+` / BL 锁定）的本
 |---|---|---|
 | **1.2** | ✅ 可用 | 修好 SSH 解包误报：取流不再依赖 assets 是否 STORED / 是否被安装器重打包 |
 | **1.5** | 🧪 预发布，**真机未验** | App 层修复：root 会话常驻 + 环境预置（`cd`/`pm`/`am`/`dpm` 之前不可用的根因是每条命令新建连接 + `execve` 传空 envp）；运行时改用 `AssetManager` 流式推送。`libdfroot.so` 与 1.2 **逐字节相同**，不改 payload |
-| **1.6** | 🧪 构建产物，**真机未验 / 未发布** | 只动 App 层：通道协议改为"换行包裹的随机哨兵 + 子串匹配"（修 1.5 里无输出命令 `cd`/`false`/`rm` 被误判超时）、超时/断开不再当作"命令没输出"、运行时推送加 `gzip -t`+长度校验+重推、新增「停止 root 通道」按钮。payload 与 1.2 **0 字节差异**。验证仅到 JVM 集成测试（抽出的方法本体跑真 socket+真 sh，11/11） |
+| **1.6** | 构建产物，**真机未验 / 未发布** | 只动 App 层：结束哨兵改成换行包裹 + 子串匹配（修 1.5 把 `cd`/`false`/`rm` 这类无输出命令误判成超时——原因是交互 shell 的提示符 `$ ` 不带换行，会和哨兵挤在同一行）；超时与断连不再伪装成"命令没有输出"；运行时推送加 `gzip -t`、长度校验和一次重推；新增「停止 root 通道」按钮。payload 与 1.2/1.5 逐字节相同。做到过的验证只有：把 `rootExecRx`/`clean` 方法体抽出来在 JVM 里跑真 socket + 真 `/bin/sh`，11 项通过。**没有装过设备。** |
 | 1.3 | ❌ 真机 timeout | 把交付进程改到 init 域：`u:r:init:s0` 只有 11B 而代码写死 12B，且 init 无 `tcp_socket` 授权 |
 | 1.4 | ⛔ 真机 **panic→重启**，已置 draft | 占用 patch 区域头部时抹掉了宿主字段 `+0x88` |
 
@@ -21,8 +21,14 @@ HONOR NDL-W00（Android 14 / MagicOS 8.0 / `5.15.107-perf+` / BL 锁定）的本
 **MT Root 1.5（预发布）**：<https://github.com/fzsz-mrjiang32/DirtyFrag-NDL-W00/releases/tag/mtroot-1.5>
 `sha256 b56657137f84c8c309aab736ecc77b7c54942b919ac6af255a51d773a83ccbab`（4932287 B，可覆盖 1.2–1.4 安装）
 日常用请装 **1.2**；1.4 已转 draft（真机 panic）。
-**MT Root 1.6** 目前只是仓库产物（`app/dist/`，PR 内），**未建 release、未上设备**：
+**MT Root 1.6** 只是仓库产物（`app/dist/`，PR #7 内），未建 release、未上设备：
 `sha256 3e4623b710d2984ecb6cd8b1bdbe2187b7e45b1c780f948dbb0814a4fab83625`（4932287 B）
+
+> 仓库一致性提醒（这行是 2026-12-29 复核时加的）：`app/dist/…-1.6.apk` 是提交 `40e4405`
+> 的产物，**不含**后来加进源码的 `runSymbolForensics()` / 「BTF 只读取证」按钮
+> （我在 APK 的 dex 里查过这个名字，确实不存在）。当前源码里那些改动**尚未编译**
+> `build.sh` 的探测修复后能构建，但那轮之后沙箱把 javac/SDK 清空了，所以没重新出包。
+> 也就是说：现在的源码比已提交的 APK 更靠前，别把两者当同一个东西读。
 
 ## 快速开始
 
