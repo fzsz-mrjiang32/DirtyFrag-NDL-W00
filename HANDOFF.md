@@ -196,7 +196,7 @@ region = libdfroot.so[0x1df10 : 0x1e0e0] = 464B（host 写死）
 
 ## 10. 协作与安全注意
 
-- **PAT `ghp_Azgv…`（classic，repo+workflow）在对话里明文出现过多次** → 立即 revoke，
+- **一个 classic PAT（repo+workflow）曾在对话里明文出现多次** → 立即 revoke，
   换单仓 fine-grained（`contents:write` + `pull_requests:write`）。
 - GitHub merge 端点必须 **PUT**（POST 返回 404）。
 - 提交作者按用户要求统一为 `Andrew M. Pines <me@mrjiang32.xyz>`。
