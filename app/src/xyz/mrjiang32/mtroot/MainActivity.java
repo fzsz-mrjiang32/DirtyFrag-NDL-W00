@@ -362,6 +362,20 @@ public class MainActivity extends Activity {
         sendLp.leftMargin = dp(6);
         cmdRow.addView(sendBtn, sendLp);
 
+        // 流式输出开关：关掉时等命令结束一次性打印（原行为，适合脚本类调用），
+        // 打开时逐行实时打印（适合 tail/日志/长命令）。哨兵本身永远不会被打印。
+        android.widget.CheckBox streamCb = new android.widget.CheckBox(this);
+        streamCb.setText("流式输出");
+        streamCb.setTextSize(12);
+        streamCb.setTextColor(C_MUTED);
+        streamCb.setChecked(true);
+        streamOut = true;
+        streamCb.setOnCheckedChangeListener((b2, ck) -> streamOut = ck);
+        LinearLayout.LayoutParams cblp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        cblp.leftMargin = dp(8); cblp.gravity = Gravity.CENTER_VERTICAL;
+        cmdRow.addView(streamCb, cblp);
+
         LinearLayout.LayoutParams cmdLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         cmdLp.topMargin = dp(8);
@@ -454,7 +468,15 @@ public class MainActivity extends Activity {
                 }
                 String send = cmd;
                 if (cmd.matches("^(cd|export|set|alias|unset)\b.*")) send = cmd + "\npwd"; // 这些本来不产生输出
-                String out = rootExec(send, 30000);
+                String out;
+                if (streamOut) {
+                    // 逐行流式：每条 readline 立刻贴到日志，长命令不再"像卡死"
+                    out = rootExecStream(send, 60000, ln ->
+                            ui.post(() -> appendLog("│ " + ln)));
+                    appendLog("┄ 以上为流式输出，可关掉「流式输出」改为结束一次性打印");
+                    return;
+                }
+                out = rootExec(send, 30000);
                 String trim = out.trim();
                 if (trim.isEmpty()) {
                     // (no output) 有两种情况：命令本身就该无输出（cd/export/…），或找不到命令
@@ -854,6 +876,7 @@ public class MainActivity extends Activity {
           + "ANDROID_I18N_ROOT ANDROID_TZDATA_ROOT EXTERNAL_STORAGE ASEC_MOUNTPOINT "
           + "DOWNLOAD_CACHE HOME TMPDIR BOOTCLASSPATH; ";
 
+    private boolean streamOut;
     private Socket rSock;
     private InputStream rIn;
     private OutputStream rOut;
@@ -885,17 +908,59 @@ public class MainActivity extends Activity {
     /** 强制下条命令重开会话（比如刚才跑了会吞 stdin 的交互命令）。 */
     void resetRootSession() { sessCloseQuiet(); }
 
-    private String rootExec(String cmd, int timeoutMs) throws IOException {
-        Rx rx = rootExecTry(cmd, timeoutMs);
+    /** 流式执行一条命令：每行实时交给 sink（调用方负责 post 到 UI 线程）。
+     *  与 rootExec 的区别就是这里不再"等全部结束才返回" —— 长命令不再像卡死。 */
+    String rootExecStream(String cmd, int timeoutMs, LineSink sink) throws IOException {
+        Rx rx = rootExecTryStream(cmd, timeoutMs, sink);
         if (rx.code == RX_TIMEOUT) {
-            // 之前这里静默返回空串，与「命令本来没输出」完全无法区分——
-            // 也正是「显示 (no output)」的来源之一。现在明确区分并重建会话。
             sessCloseQuiet();
-            throw new IOException("命令超时（" + timeoutMs + "ms）：仍在执行或占用了标准输入，会话已重置");
+            throw new IOException(partialHint("命令超时（" + timeoutMs + "ms），会话已重置", rx.out));
         }
         if (rx.code == RX_CLOSED) {
             sessCloseQuiet();
-            throw new IOException("root 通道已关闭（交付的 shell 结束或设备重启），请重新触发");
+            throw new IOException(partialHint("root 通道已关闭", rx.out));
+        }
+        return rx.out;
+    }
+
+    private Rx rootExecTryStream(String cmd, int timeoutMs, LineSink sink) throws IOException {
+        if (sessOpen()) {
+            try {
+                Rx r = rootExecRx(cmd, timeoutMs, rOut, rIn, rSock, sink);
+                if (r.code != RX_OK) sessCloseQuiet();
+                return r;
+            } catch (IOException e) {
+                sessCloseQuiet();
+            }
+        }
+        Socket one = new Socket();
+        try {
+            one.connect(new InetSocketAddress("127.0.0.1", ROOT_PORT), 1500);
+            return rootExecRx(ENV_PRE + "cd /;\n" + cmd, timeoutMs,
+                    one.getOutputStream(), one.getInputStream(), one, sink);
+        } finally {
+            try { one.close(); } catch (Exception ignored) { }
+        }
+    }
+
+    /** 超时/断连时把已收到的输出拼回提示里：以前这里整个丢掉，
+     *  于是"跑满超时的长命令"看起来就是「没有输出」——正是这次要修的 bug。 */
+    private static String partialHint(String msg, String partial) {
+        String t = partial == null ? "" : partial.trim();
+        if (t.isEmpty()) return msg + "（未收到任何输出）";
+        if (t.length() > 4000) t = t.substring(0, 4000) + "\n…（截断）";
+        return msg + "\n—— 超时前已收到的输出 ——\n" + t;
+    }
+
+    private String rootExec(String cmd, int timeoutMs) throws IOException {
+        Rx rx = rootExecTry(cmd, timeoutMs);
+        if (rx.code == RX_TIMEOUT) {
+            sessCloseQuiet();
+            throw new IOException(partialHint("命令超时（" + timeoutMs + "ms）：仍在执行或占用了标准输入，会话已重置", rx.out));
+        }
+        if (rx.code == RX_CLOSED) {
+            sessCloseQuiet();
+            throw new IOException(partialHint("root 通道已关闭（交付的 shell 结束或设备重启），请重新触发", rx.out));
         }
         return rx.out;
     }
@@ -939,15 +1004,14 @@ public class MainActivity extends Activity {
         String[] paths = {"/sys/kernel/btf", "/sys/kernel/btf/vmlinux",
                 "/sys/kernel/btf/vmlinux/1/index", "/proc/kallsyms", "/proc/config.gz",
                 "/sys/kernel/security/selinux/avail_flask", "/sys/fs/selinux", "/dev/kmsg"};
-        sb.append(rootExec("echo "[ctx] $(id -Z 2>&1) | $(id 2>&1)"; "
-                + "echo "[kver] $(uname -r 2>&1)"", 9000));
+        sb.append(rootExec("echo '[ctx] '$(id -Z 2>&1)' | '$(id 2>&1); "
+                + "echo '[kver] '$(uname -r 2>&1)", 9000));
         for (String f : paths) {
             try {
                 String r = rootExec("dd if=" + f + " of=/dev/null bs=4096 count=1 2>&1 "
                         + "| tail -4", 9000);
                 if (r.trim().isEmpty()) r = "(read OK, empty)";
-                sb.append("
-[dd] ").append(f).append(" -> ").append(
+                sb.append("\n[dd] ").append(f).append(" -> ").append(
                         r.replace("\n", " / ").replace("\r", " ").replace("\t", " ").trim());
             } catch (Exception e) {
                 sb.append("\n[dd] ").append(f).append(" -> !").append(String.valueOf(e.getMessage()));
@@ -970,8 +1034,21 @@ public class MainActivity extends Activity {
         Rx(String o, int c) { out = o; code = c; }
     }
 
+    /** 逐行输出回调（流式显示用）。 */
+    interface LineSink { void line(String s); }
+
     private Rx rootExecRx(String fullCmd, int timeoutMs, OutputStream os,
                           InputStream is, Socket s) throws IOException {
+        return readRx(fullCmd, timeoutMs, os, is, s, null);
+    }
+
+    private Rx rootExecRx(String fullCmd, int timeoutMs, OutputStream os,
+                          InputStream is, Socket s, LineSink sink) throws IOException {
+        return readRx(fullCmd, timeoutMs, os, is, s, sink);
+    }
+
+    private Rx readRx(String fullCmd, int timeoutMs, OutputStream os,
+                      InputStream is, Socket s, LineSink sink) throws IOException {
         s.setSoTimeout(timeoutMs);
         /* 协议（仿真验证过，注意三个坑）：
          *   1) 交互式 sh 的提示符 "$ " **不带换行**，会和哨兵挤在同一行 ⇒
@@ -994,6 +1071,7 @@ public class MainActivity extends Activity {
 
         ByteArrayOutputStream bos = new ByteArrayOutputStream();
         byte[] chunk = new byte[16384];
+        int emitted = 0;                 // 已流式吐出的字节数，避免重复回调
         while (true) {
             int n;
             try {
@@ -1006,6 +1084,20 @@ public class MainActivity extends Activity {
             }
             bos.write(chunk, 0, n);
             String cur = new String(bos.toByteArray(), StandardCharsets.UTF_8);
+            if (sink != null) {
+                // 只送"完整行"，半行留在缓冲区下次再送；哨兵本身绝不外发
+                int nl = cur.lastIndexOf('\n');
+                if (nl > emitted) {
+                    String whole = cur.substring(0, nl + 1);
+                    int stop = whole.indexOf("\n" + token);
+                    if (stop >= 0) whole = whole.substring(0, stop);
+                    for (String ln : whole.substring(emitted).split("\n")) {
+                        if (!ln.isEmpty()) sink.line(ln);
+                    }
+                    emitted = Math.min(whole.length(), cur.length());
+                    if (stop >= 0) emitted = cur.length();   // 已到哨兵，后续不再外发
+                }
+            }
             int k = cur.indexOf("\n" + token);            // 前置换行保证不是提示符拼接出来的假匹配
             if (k >= 0) {
                 bos.reset();
