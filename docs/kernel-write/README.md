@@ -7,7 +7,7 @@
 [ks] _text=0xffffffc008000000
 [ks] get_selinux_enforcing_from_kernel=0xffffffc008957508
 [ks] selinux_state=0xffffffc00b343370          ← ★ 与报告 Q5 给的地址逐位相同
-[ks] selinux_state 的 Image 文件偏移 = 0x334370? → 0x3343370（.bss 不落盘，符合预期）
+[ks] selinux_state 的 Image 文件偏移 = 0x3343370 = 0xb343370 - 0x8000000（.bss 不落盘，符合预期）
 ```
 
 ⇒ 翻转目标 = `selinux_state + 0x00`（`enforcing` 是第一个字段；由我方对
@@ -29,6 +29,24 @@
 
 ⇒ **`/dev/mem`、`/proc/kcore`、`/proc/1/mem`、selinuxfs 四条全部关闭。**
 剩下的只有"通过漏洞获得任意内核写"，没有配置层的捷径。
+
+## 2b. 一个必须记下的方法论陷阱（我自己踩的）
+
+上面的 `selinux_state` 地址是在 guest 里**先加载真策略、再读 `/proc/kallsyms`** 拿到的，
+所以它是**完整的内核符号**。**真机上不存在这个条件**：加载设备自带策略后，内核会打印
+
+```text
+SELinux:  Class mctp_socket not defined in policy.
+SELinux:  Permission bpf in class cap2_userns not defined in policy.
+SELinux:  the above unknown classes and permissions will be denied
+```
+
+即策略把 100+ 内核类型标记为未定义（对**新内核算出的策略**是正常现象），
+但更要紧的是：**`/proc/kallsyms` 的读取本身需要 `kernel:security { compute_av read_policy }`
+一类授权，而真策略里对这些是 0 条授予**（报告 sesearch 结论）。
+⇒ 真机上"读 kallsyms 拿基址"这条路**大概率直接被 MAC 挡**，
+所以基址泄漏也只能靠漏洞（例如 53361 先取得内核读，再定位 `selinux_state`）。
+这条把缺口从"一个"变成"两个"：**先读、再写**，或者一个原语同时给读写。
 
 ## 3. 唯一还在桌面的漏洞前置（已实测成立）
 
