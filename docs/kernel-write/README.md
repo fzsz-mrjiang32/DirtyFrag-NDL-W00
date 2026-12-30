@@ -62,3 +62,35 @@ uffd 可用：userfaultfd -> fd=3 errno=0（init 位置有 CAP_SYS_PTRACE，豁�
 `INIT_ON_ALLOC_DEFAULT_ON` 未开 ⇒ 占位不被清零）。
 这需要按该内核（5.15.149 + CFI + SCS + SLAB_HARDENED + PAC）逐个确定 slab 归属与 freelist 混淆，
 不是同一轮里能"试"出来的东西 —— 我不会交一个没跑通的利用链冒充可行。
+
+
+## 4. ⚠ 本节前面几条"放宽成功"的结论对真机无效（我自己纠正）
+
+Q18/Q19 是在 guest 的 **`u:r:kernel:s0`** 下测的，于是拿到
+
+```text
+write /proc/sys/vm/unprivileged_userfaultfd -> 1 errno=0
+write /proc/sys/kernel/kptr_restrict       -> 0 errno=0
+```
+
+看起来像"我拿到了内核基址泄漏开关和确定性竞争工具"。**这是实验台假象**：
+设备策略里没有 `kernel` 这个类型（加载时内核打印
+`SELinux: Class mctp_socket not defined in policy` 之类，且 `u:r:kernel:s0` 是
+未初始化阶段的上下文）。对**未定义的类型没有任何 AVD**，SELinux 的判定是
+"策略未声明 ⇒ 放行"，而不是"策略允许"。真机上：
+
+* init 从一开始就是 `u:r:init:s0`（一个**被完整定义**的域）；
+* shell-root 通道是 `u:r:shell:s0`；
+* **两者都没有 kernel 域那种"未定义即放行"的运气**。
+
+⇒ 因此这两条放宽**在真机上大概率拿不到**（`proc_dointfs`/`sysctl` 类需要
+`allow init sysctl_type:file write`，CIL 里 init 对 proc 的 sysctl 授权我没查到）。
+更关键的是：**`panic_oops` 这个文件在这台内核上根本不存在**（Q18 实测 `open errno=2`，
+因为 `CONFIG_BOOTPARAM_PANIC_ON_OOPS` 未开 ⇒ `panic_on_oops=1` 是编译期钉死）。
+你说的 `-1` 是 `CONFIG_PANIC_TIMEOUT=-1`：panic 之后**不会自动重启**，
+所以要复位只能手动长按电源——**失败成本比我之前估的更高**（不是重启一次，是设备僵住等人工介入）。
+
+## 5. 有效的判定必须只在真机上下文里做
+
+后续所有实验必须限定在 `init` / `shell` 域（即 v6 实际落地的位置），
+否则测的是 QEMU 的实验台而不是设备。见 `docs/kernel-write/DEVICE-FEASIBILITY.md`。
