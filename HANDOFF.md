@@ -159,6 +159,16 @@ region = libdfroot.so[0x1df10 : 0x1e0e0] = 464B（host 写死）
    必然 0 命中 → 那是**搜法无效**，不是"指令不存在"。编译器会先 `add x8,x?,#0x1ac`。
 9. **判据方向**：修复版本晚于本机版本 = **脆弱**，不是不适用。
 
+### 7b. 新增纪律（本轮两次教训）
+
+10. **搜不到 ≠ 不存在**：我先是 `kernel:kernel_module` 查 0（其实 CIL 用了 `_33_0` 后缀类型名），
+    又拿"Image 里 kgsl=0 次"判无 GPU 驱动（其实 .ko 在 vendor 分区、且我只看了 vendor_boot）。
+    **凡是要用"0 次/无规则"支撑一个否定结论，必须先回答三问**：
+    关键字拼写对不对？类型名有没有版本后缀？我该看的分区/文件在手上吗？
+11. **只查 file/dir 就下"借域死路"的结论是错的** —— SELinux 的设备访问走 `chr_file`/`blk_file`，
+    网络走 `tcp_socket` 等，属性侧还有 `netdomain` 这类 attribute。查权限必须**按类别穷举**。
+
+
 ## 8. 交付物清单（全部已在 origin/main）
 
 - `tools/verify_vendor_sepolicy.py` — 从 vendor_boot 抽 sepolicy 并核对（可跑，5 项 PASS）

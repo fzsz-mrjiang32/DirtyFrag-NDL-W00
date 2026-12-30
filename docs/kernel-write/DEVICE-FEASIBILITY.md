@@ -60,3 +60,50 @@ shell    -> shell_data_file= create write open read execute execute_no_trans ★
 如果锁定，那只剩内核写，而且必须先解决"同一原语要同时给读写"，
 在有 `SLAB_FREELIST_HARDENED + CFI + SCS + PANIC_ON_OOPS + KASLR` 的 5.15 GKI 上，
 这是按机型逐个适配的工作量 —— 我不会在这上面交一个没跑通的链。
+
+## 5. 更正本节 §2b：借域不是"空集"，我漏查了字符设备
+
+上面我写"借域是死路、可写∧可执行标签集合为空"，那次查询只覆盖了 `file`/`dir` 类别。
+按 GPU 这条路重新查 `chr_file` 后：
+
+```text
+gpu_device:chr_file
+  shell      = [getattr]                                     ← 开不了 /dev/kgsl-3d0
+  adbd       = [append getattr ioctl lock map open read write ...]
+  dumpstate  = [append getattr ioctl lock map open read write ...]
+```
+
+⇒ 借域在**设备访问**这一维确实打开了新面（我原结论过强，撤回）。
+但**执行侧仍然封死**：能 exec `shell_data_file`（我们唯一可写的位置）的域只有 `shell` 自己；
+`adbd`/`dumpstate` 对 `system_file` 是 `execute_no_trans`，只能运行厂商自带的二进制。
+⇒ 组合起来：**"我们的代码" ∧ "在 GPU 域里" 无法同时满足**，除非有别的可写且被这些域
+标记为可执行的路径 —— 这必须靠设备上的 `ls -Z` 实证，不能靠 CIL 推。
+
+## 6. GPU 攻击面在本套 dump 里无法判定（缺 vendor.img）
+
+- `Image`：`kgsl`/`adreno` 大小写不敏感搜均 **0 次**（内核未编 GPU 驱动）
+- `vendor_boot` ramdisk 414 个 .ko：无独立 `kgsl.ko`；`msm_drm.ko`(5.19MB) 内也无
+  `kgsl-3d0` / `adreno_init` / `vidmem` 等硬字符串
+- **但这不等于设备没有 kgsl**：用户提供的包只有
+  `boot / init_boot / vendor_boot / dtbo / vbmeta`，**缺 `vendor.img` 与 `system.img`**，
+  而 Android 13+ 高通设备的 KGSL 常住在 `/vendor/lib/modules`。
+- ⚠ 我两次差点把"我搜不到"写成"设备上不存在"，已作为纪律写进 HANDOFF §7。
+
+附带发现（值得单独跟）：`msm_drm.ko` 的 `vermagic = 5.15.137-ge4bafd8122a5-dirty`，
+而运行内核是 `5.15.149-android13-8`。vermagic 不匹配时 `finit_module` 会拒（未关 MODVERSIONS 时），
+说明厂商模块集与 boot 内核版本不同步 —— 要么有别的模块目录，要么加载路径特殊。
+
+## 7. 设备侧一条命令判生死（无需重编，粘贴即可）
+
+```sh
+ls -Z /dev/kgsl-3d0 /dev/mali0 /dev/kgsl-3d1 2>&1
+for d in /sys/class/kgsl/*; do echo "$d $(cat $d/device/gpu_model 2>/dev/null) ver=$(cat $d/device/gpu_version 2>/dev/null)"; done
+ls -Zd /dev/*gpu* /dev/*kgsl* 2>&1
+getenforce 2>&1; id; id -Z 2>&1
+```
+若 `/dev/kgsl-3d0` 标签真是 `u:object_r:gpu_device:s0`，则再确认一件事就能定路线：
+**从我们唯一可达的 GPU 上下文（若能进 adbd 域）到底能不能 exec 我们自己写的文件** ——
+这条要在设备上直接试，不能推：
+```sh
+toybox cp /system/bin/toybox /data/local/tmp/tb; chmod 755 /data/local/tmp/tb
+ls -Z /data/local/tmp/tb; /data/local/tmp/tb id          # 看 ctx 与是否 EACCES
