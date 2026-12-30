@@ -86,6 +86,25 @@ region = libdfroot.so[0x1df10 : 0x1e0e0] = 464B（host 写死）
 | `init` 有 `process setexec` + 到 16 个联网域的 `typetransition` | CIL 交叉核对（netdomain 100 ∩ init 可转跳 162 = `adbd bastetd dhcp distributed_net drmserver dumpstate emcomd mdnsd mediadrmserver mediaserver mtp netd racoon update_engine vendor_dpmd vendor_wfdservice`），与报告 Q2 运行时结果吻合 | 强 |
 | **借域不可行**（给我们的代码） | entrypoint 检查文件标签而非内容；`execve` 会从块设备重读程序页，而 DirtyFrag 改的是已常驻页；且所有可写标签里**只有 `shell` 自己能 execute**（含 `execute_no_trans`）| 强（策略语义推导）；页缓存语义那一格我在真 QEMU 里**没实测** |
 
+## 4b. 2026-12-30 Q15 追加（真固件 QEMU 实测，详见 docs/qemu-results/Q15-BORROW-VERDICT.md）
+
+- **ramfs 支持 `security.selinux` xattr**（我方实测 `set=0`，`getxattr` 回读到完整标签）
+  ⇒ Q6 的打标可信。**更正我自己**：我曾因 `# CONFIG_TMPFS_XATTR is not set`
+  怀疑 Q6 的 `setxattr ret=0` 不可能 —— 方向错了，ramfs 与 tmpfs 的 xattr 路径不同，
+  不该用 tmpfs 的 config 去否 ramfs 的实测。
+- **打标只能在 permissive 阶段做**：enforce=1 后 kernel 域连 `create` 都是 EACCES(Q14)。
+  实验顺序必须"先建资源、后置 enforcing"。
+- **kernel 域无任何 setexec**：五种目标（含 init 自己）全部 -13 EACCES，真策略 enforce=1 下复现。
+- **`exec` 一个被打成 init_exec 的副本并不会落到 init 域** —— 策略里没有
+  `typetransition kernel init_exec process init`（只有 init→其它域 162 条），
+  无 trans 规则则不切域。我一度把 `[hop] code=0` 读成"已进入 init 域"，是错的。
+- **T3（execve 读页缓存还是块设备）未获答案**：`/pc_test` 第一次 exec 就 EACCES(113)，
+  页从未加载过，"两次结果一致"没有区分力。已标注作废，不用它做证据。
+- 载荷判定：**借域能进那些域，但只能跑 vendor 自己的二进制**（entrypoint 绑标签）；
+  要跑我们的代码必须写 `/system`|`/vendor`（只读+AVB）或劫持**已在运行**的目标进程
+  （后者与 v6 等价，拿不到新权限）。⇒ 不存在"只改载荷就能拿到 permissive/等效能力"的方案，
+  仍然只有内核写。
+
 ## 5. CVE 候选排序（详见 `docs/CVE-FILTER-20261229.md`、`docs/qemu-results/Q12-RESULTS-20261229.md`）
 
 | 名次 | 候选 | 状态 |
