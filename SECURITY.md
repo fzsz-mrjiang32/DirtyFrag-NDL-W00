@@ -95,3 +95,20 @@ pkill -f 'nc -L -p 12345'; sleep 0.3; pgrep -f 'nc -L -p 12345' || echo __STOPPE
 | `/proc/config.gz` | shell 可读 | 量产包通常应关闭；否则攻击者无需猜测即可拿到全部硬化配置 |
 
 建议按 `security@honor.com` 的流程分别独立报告，不要与利用链一起提交。
+
+## 策略查询的正确姿势
+
+`tools/cil_query.py` 是从 CIL 文本判权限的唯一指定工具，两个坑它已经替你踩了：
+
+1. **关键字是 `typetransition`（无下划线）**。写成 `type_transition` 会静默返回 0 条，
+   我因此一度判"没有任何域转跳规则"，把结论方向搞反了。
+2. **规则的源和对象两侧都可能是 attribute**。只匹配类型名会漏掉 `netdomain`、
+   `app_data_file_type` 这类真正给权限的规则 —— 我曾据此错判"`dumpstate` 不能写
+   `/data/local/tmp`、`installd` 对 app 数据没权限"。
+
+任何"策略里没有 X"的陈述，都必须先给出这条命令的输出：
+
+```sh
+python3 tools/cil_query.py <cil目录> grants <源域> <类> <对象>
+python3 tools/cil_query.py <cil目录> trans <目标域>
+```
