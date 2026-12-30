@@ -295,8 +295,16 @@ public class MainActivity extends Activity {
             setBusy(true);
             appendLog("—— BTF/kallsyms 只读取证 ——");
             bg.execute(() -> {
-                final String out = runSymbolForensics();
-                ui.post(() -> { setBusy(false); appendLog(out); });
+                String out;
+                try {
+                    out = runSymbolForensics();
+                } catch (Exception e) {
+                    final String msg = String.valueOf(e.getMessage());
+                    ui.post(() -> { setBusy(false); appendLog("[!] 取证失败: " + msg); });
+                    return;
+                }
+                final String r = out;
+                ui.post(() -> { setBusy(false); appendLog(r); });
             });
         });
         LinearLayout.LayoutParams btp = new LinearLayout.LayoutParams(
@@ -999,7 +1007,7 @@ public class MainActivity extends Activity {
     }
 
     /** 只读：定位 btf/kallsyms 可用性，输出真实 errno；不做任何写操作。 */
-    private String runSymbolForensics() {
+    private String runSymbolForensics() throws IOException {
         StringBuilder sb = new StringBuilder();
         String[] paths = {"/sys/kernel/btf", "/sys/kernel/btf/vmlinux",
                 "/sys/kernel/btf/vmlinux/1/index", "/proc/kallsyms", "/proc/config.gz",
