@@ -63,10 +63,21 @@ task_struct: cred=1848 real_cred=1840 pi_lock=2104 pi_waiters=2144 pi_top_task=2
 
 ## 与 QEMU 的关系（为何这次 QEMU 帮不上）
 
-本会话已证明：**在 QEMU 里加载设备策略不可行**（`/sys/fs/selinux/load` 返回 ENOENT，
-`CONFIG_SECURITY_SELINUX_DISABLE` 未编译），因此无法构造"与真机一致的受限上下文"，
-GhostLock 的 **MAC 可达性**与**竞态成功率**都无法在 QEMU 里给出可信结论。
-QEMU 能给的（内核可引导、BTF 完整、堆尺寸）已经给完，见 `PORT-99491-QEMU-CONCLUSION.md`。
+**⚠️ 本节原结论作废（2027-01-01 更正）**：我原先写"`/sys/fs/selinux/load` 返回 ENOENT、
+QEMU 里加载设备策略不可行"，但本仓库自己的 6 份日志都记着它**成功**：
+`[init] security_load_policy(1588617) -> 1588617 errno=0`
+（`h/Q14.log:305` / `Q15:305` / `Q16:304` / `Q17:304` / `Q18:304` / `Q19:305`），
+`h/Q14.log:332` 另有 `[p] load(1588617) -> 1588617 errno=0`。
+⇒ **QEMU 里的确加载了设备真策略、也能置 enforcing=1，受限上下文可以构造。**
+
+真正让 QEMU 对 GhostLock 定不了论的，是另外两件独立的事：
+1. **loader 跑不起来**：`liblsprivilege.so` 是 bionic PIE，需 `linker64`+`libc.so`，
+   本固件包无 `system/bin`（详见 `REPRODUCE.md`）；
+2. **TCG 无真机时序**：GhostLock 是 PI-futex × requeue 竞态，UAF 窗口在 TCG 下的表现
+   与真机不同，**成功率类结论不可迁移**。
+
+QEMU 能给的（内核可引导、BTF 完整、堆尺寸、策略可加载、enforce 写路径反汇编自洽）已经给完，
+见 `PORT-99491-QEMU-CONCLUSION.md`。
 
 所以本文件的产出是：**一份可直接投喂 LSPrivilege 的本机 profile + 原语存在性判定**，
 剩下的判定必须落到设备上，一次 `--check` 级运行即可（不触发写，就不会 panic）。
@@ -145,9 +156,9 @@ cd tools/extract_rs && cargo build --release     # 需联网抓 git 依赖 paylo
    **不含 bionic linker64/libc.so**（只有早期启动件）⇒ 需要 `system.img`/`vendor.img`（未提供）。
 2. apt 的 rustc 1.85 不足以编译该工程（需 edition 2024 / `rust-version=1.97.1`），
    已用 rustup 1.101 解决主机侧编译，但**exploit loader 仍需 aarch64-android 交叉链（NDK）**。
-3. 本会话已证明 **QEMU 内加载设备策略不可行**（`/sys/fs/selinux/load` → ENOENT，
-   `CONFIG_SECURITY_SELINUX_DISABLE` 未编译），因此即便跑起 loader，
-   也**构造不出与真机一致的 `shell` 受限上下文**，成功率/MAC 可达性都无法在 QEMU 定论。
+3. （原"QEMU 内加载设备策略不可行"一条作废）设备策略在 QEMU 内**已成功加载**
+   （`load` 写入 1588617B / errno=0），受限上下文可构造；但在 QEMU 定不了论的真实原因是
+   **loader 缺 bionic 无法执行** + **TCG 时序不代表真机竞态成功率**。
 
 ⇒ 结论级别：`原语存在 + 几何 profile（源码级复现）+ 官方同 KMI HONOR 已验证记录`；
 **不是** "QEMU 跑通的成功 exploit"。

@@ -30,7 +30,10 @@ kernel_phys_load = null   # 只能来自设备 /proc/iomem
 
 1. **qemu-user 跑 loader**：需要 bionic `linker64`/`libc.so`，本固件包没有 —— `vendor_boot` 的 788 个 cpio 条目内无 `system/bin`，`linker64` 只是符号串。
 2. **下 NDK 取 sysroot**：沙箱根分区可用恒定 572MB（删的文件不在这块盘上），NDK 664MB 反复停在 658878464B ⇒ 缺 zip 中央目录 ⇒ `BadZipFile`。`/workspace` 有 8.7G 但为网络挂载，未验证。
-3. **QEMU 完整系统内跑**：仍需 bionic，且 `/sys/fs/selinux/load` 为 **ENOENT`（`CONFIG_SECURITY_SELINUX_DISABLE` 未编译）⇒ 构造不出真机 `shell` 受限上下文，跑了不构成证据。
+3. **QEMU 完整系统内跑**：唯一硬缺的是 **bionic**（`linker64`+`libc.so`；本固件包无 `system/bin`，554 个 ELF 全是 `.ko`）。
+   ~~`/sys/fs/selinux/load` ENOENT ⇒ 构造不出真机 `shell` 受限上下文~~ **【此说作废，2027-01-01】**：`h/init.c:38` 以 fstype `selinuxfs` 挂载（`init.c:39` 另挂 `/selinux` 兜底）、`init.c:48` 打开 `load` 后写入设备真策略**成功** —— `h/Q14.log:305`、`Q15:305`、`Q16:304`、`Q17:304`、`Q18:304`、`Q19:305` 一致记
+   `security_load_policy(1588617) -> 1588617 errno=0`，`h/Q14.log:332` 另有 `[p] load(...) -> 1588617 errno=0`，且随后成功置 `enforce=1` ⇒ **受限上下文确实可以构造**。
+   在 QEMU 定不了论的真实原因只剩两条：loader 无 bionic 不能执行；**TCG 时序不代表真机竞态成功率**。
 
 ## Pi 4B 最短路径
 

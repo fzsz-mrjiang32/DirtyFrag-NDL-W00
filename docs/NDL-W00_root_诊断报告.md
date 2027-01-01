@@ -36,8 +36,12 @@
 >      与 `modules_disabled`**，再 `finit_module`，因此"装不了 LKM"不是死结。
 >    - 本设备精确 `uname -r`（`5.15.149-…`）**上游未验证**；提取器自标
 >      `profile is an unverified candidate`，且缺 `struct_slab_cache`、无 fallback 路由。
->    - **本会话未在真机或 QEMU 中跑通任何 exploit**；QEMU 内无法加载设备策略
->      （`/sys/fs/selinux/load` → ENOENT），故 MAC 可达性与成功率仍须设备侧确认。
+>    - **本会话未在真机上跑通任何 exploit**，MAC 可达性与成功率仍须设备侧确认。
+>      （此处原写"QEMU 内无法加载设备策略（`/sys/fs/selinux/load` → ENOENT）"**是错的，已更正**：
+>      QEMU guest 内加载设备真策略**成功** —— 6 份日志一致记
+>      `security_load_policy(1588617) -> 1588617 errno=0`
+>      （`h/Q14.log:305`、`Q15:305`、`Q16:304`、`Q17:304`、`Q18:304`、`Q19:305`），并成功置 `enforce=1`。
+>      受限上下文**可以**构造；真正缺的是 bionic loader 与真机时序（TCG 竞态成功率不可迁移）。
 >
 > 下面的 §3 与头条保留原文，仅作为当时的推导记录。
 

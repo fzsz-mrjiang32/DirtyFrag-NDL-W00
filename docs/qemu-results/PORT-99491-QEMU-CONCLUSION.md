@@ -22,7 +22,32 @@ ueventd 的上下文）。
 
 ## 2. 阻断点（三个，按重要性）
 
-**2.1 securityfs 不存在 `load` 端点（策略性结论，非 QEMU 限制）**
+**2.1 ⚠️ 本小节原结论已被本仓库自己的日志推翻（更正于 2027-01-01）**
+
+> **我此前写的"securityfs 不存在 `load` 端点 / `open load errno=2` / 设备策略没有任何可写的
+> 写入口"是错误的，而且那句 `open load errno=2` 在任何一份日志里都不存在** —— 全库检索零命中。
+> 真实日志（`h/Q14.log:305`、`h/Q15.log:305`、`h/Q16.log:304`、`h/Q17.log:304`、
+> `h/Q18.log:304`、`h/Q19.log:305`，同一 `init.c`）一致写到：
+>
+> ```text
+> [init] security_load_policy(1588617) -> 1588617 errno=0
+> [p] load(1588617) -> 1588617 errno=0        # h/Q14.log:332，q14.c:81 带 errno=0 显式检查
+> ```
+>
+> 即：**在设备自带 5.15.149 内核的 QEMU guest 里，我把设备自带的真策略成功写进了
+> `/sys/fs/selinux/load`（`selinuxfs`），返回完整字节数、errno=0**，并随后成功置 `enforce=1`。
+> 代码依据 `h/init.c:48-49`：先开 `/sys/fs/selinux/load`（fstype `selinuxfs`，挂载在 `init.c:38`），
+> 失败才回退 `/selinux/load`；6 份日志全部走了首个路径。
+>
+> **正确的结论是（与 `docs/LOADPOLICY.md:45` 一致）**：`load` 端点存在且 init 域可写 ——
+> 因为它是策略加载前就已持有 `CAP_MAC_ADMIN` 的 early-init 身份；缺的是**策略层授权**：
+> 合并 CIL 里没有任何非 init 域拿到 `kernel:security { load_policy setenforce }`
+> （AOSP `public/domain.te` 另有 `neverallow * kernel:security { setenforce load_policy }`），
+> 所以 `shell`/`adbd` 等域确实**写不动** `load`。这才是"策略性阻断"的准确含义，不是节点不存在。
+> 另注：`CONFIG_SECURITY_SELINUX_DISABLE` 未编译只封掉 `security_disable()` 整条路径，
+> **与 `load` 能否使用无关**，我此前把两者混为一谈。
+
+**（以下为当时的原始论述，保留备查；其 2.1 结论以上述更正为准）**
 
 ```text
 sepolicy read=1588617
@@ -30,8 +55,11 @@ open load errno=2      /* /sys/fs/selinux/load -> ENOENT */
 enforce(before) 不可读，置 1 亦失败
 ```
 
-设备自带策略**没有任何可写的写入口**，且内核 `CONFIG_SECURITY_SELINUX_DISABLE` 未编译。
-⇒ **SELinux 的运行模式既不能通过 `load` 换策略、也不能通过 `setenforce` 翻转**；
+~~设备自带策略**没有任何可写的写入口**~~ **【已作废，见本节开头更正）**：`load` 存在且
+early-init 身份写入成功（1588617B / errno=0）。内核 `CONFIG_SECURITY_SELINUX_DISABLE` 未编译属实，
+但它只封 `security_disable()`，与 `load` 无关。
+⇒ 修正后的断言：**受限域（非 early-init）**既无 `kernel:security load_policy` 授权、
+也不能用 `setenforce` 翻转为 0（guest 实测 `write("0")` → `EINVAL(22)`，读回仍为 `1`）；
 这与我此前对 `enforce` 写路径反汇编得到的 `cbz → mov x19,#-22`（硬拒 `0`）一致，
 并解释了本会话所有「QEMU 里策略加载后行为」为何不可信。
 
@@ -77,7 +105,8 @@ mount devtmpfs->/dev errno=19   /* ENODEV */
 2. 若 preflight 中 `UHID_CREATE2` 返回 `ENOTTY`/`EACCES` → 99491 关闭，
    与 143204（`bpf` 不可用，PR #8 已据此关闭）同样出局。
 3. **不要在 QEMU 上继续投入**：§2.1 表明本内核无策略写入口，即便跑通 uhid，
-   也无法在 QEMU 中构造"与真机一致的 SELinux 受限上下文"，正向结果没有说服力。
+   也无法据此断言真机行为。（原句称"构造不出受限上下文"，已由本更正作废：受限上下文可以构造，
+设备策略已成功加载并置 enforcing=1。）
 4. 若要继续离线路线：需要 `vendor.img`/`system.img`（当前缺失）以核对
    `file_contexts` 中 `uhid_device` 对应的真实设备节点与 `ueventd.rc` 权限。
 

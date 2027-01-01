@@ -61,8 +61,8 @@ int main(void) {
     int st = 0;
     pid_t p = fork();
     if (p == 0) {
-        char *a[] = {"/q12", NULL};
-        struct stat stt; if (stat("/q12", &stt)) printf("[init] /q12 不存在 errno=%d\n", errno);
+        char *a[] = {"/q19", NULL};
+        struct stat stt; if (stat("/q12", &stt)) printf("[init] /q19 不存在 errno=%d\n", errno);
         char *e[] = {NULL};
         execve(a[0], a, e);
         printf("[init] execve q12 errno=%d\n", errno);
