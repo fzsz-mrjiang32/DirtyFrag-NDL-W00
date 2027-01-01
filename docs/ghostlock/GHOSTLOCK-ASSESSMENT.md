@@ -113,3 +113,41 @@ info: iomem; kernel_phys_load=0xffff0000 kernel_phys_offset=0x0
 ⇒ **通用几何（cred、路由结构、slab 尺寸）完全一致**，只有随内核构建变化的符号偏移与
 `task_struct` 内部偏移不同 —— 这正是同 KMI 家族应有的形态。
 `task_struct.cred` 相差 96 字节需要注意：它不是恒定值，必须用本机推导值（我们已用提取器结果）。
+
+## 源码级复现（本轮新增，2026-12-31）
+
+之前 profile 只由**下载的官方 release 二进制**产出（虽已校验 sha256，但仍属"信一个二进制"）。
+本轮改为**自己从 GPL-3.0 源码构建**并对比：
+
+```sh
+git clone --depth 1 https://github.com/LSPosed/LSPrivilege
+rustup toolchain stable                # 1.101.0（apt 仅 1.85，装不了 edition 2024）
+cd tools/extract_rs && cargo build --release     # 需联网抓 git 依赖 payload_extract_rs，--offline 会失败
+./target/release/lsprivilege-extract <boot.img> --format conf
+```
+
+结果：
+
+- 自编译二进制与官方 `lsprivilege-extract-linux-x86_64` 对**同一固件**输出
+  **66/66 字段逐条一致**（diff 归一化后仅集合空差）。
+- stderr 同样一致，含关键三行：
+  `CVE-2026-43499 primitive present (remove_waiter@0x17c7ae8 still uses current)`
+  `multicast waiter_off derived = 0x68 (setsockopt depth 0x358 - futex depth 0x2f0)`
+  `missing: struct_slab_cache`
+- 产物：`extract-selfbuilt-profile.conf` / `extract-selfbuilt.stderr.log`。
+
+⇒ **原语存在性与 profile 几何现在是可审计的源码级结论**，不再依赖任何人的二进制。
+
+## QEMU 运行 exploit 的当前阻塞（据实，未粉饰）
+
+1. **`lsprivilege-extract-android-arm64` 是 Android 目标**：`qemu-aarch64 -L` 报
+   `Could not open '/system/bin/linker64'`。而 `vendor_boot` ramdisk 的 788 条目里
+   **不含 bionic linker64/libc.so**（只有早期启动件）⇒ 需要 `system.img`/`vendor.img`（未提供）。
+2. apt 的 rustc 1.85 不足以编译该工程（需 edition 2024 / `rust-version=1.97.1`），
+   已用 rustup 1.101 解决主机侧编译，但**exploit loader 仍需 aarch64-android 交叉链（NDK）**。
+3. 本会话已证明 **QEMU 内加载设备策略不可行**（`/sys/fs/selinux/load` → ENOENT，
+   `CONFIG_SECURITY_SELINUX_DISABLE` 未编译），因此即便跑起 loader，
+   也**构造不出与真机一致的 `shell` 受限上下文**，成功率/MAC 可达性都无法在 QEMU 定论。
+
+⇒ 结论级别：`原语存在 + 几何 profile（源码级复现）+ 官方同 KMI HONOR 已验证记录`；
+**不是** "QEMU 跑通的成功 exploit"。
