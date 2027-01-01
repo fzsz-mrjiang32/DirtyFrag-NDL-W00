@@ -54,3 +54,35 @@ adb shell id -G                   # 是否含 readtracefs
   ⇒ 失手 = **设备僵住，只能长按电源**，不是自动重启。
 - 本精确 `uname -r` 上游未验证；提取器自标 `unverified candidate`；缺 `struct_slab_cache`；
   无 fallback 路由（`pselect` 已判定不可用）。
+
+## 追加实测：本固件确实无法提供 bionic（最后一击已试）
+
+| 尝试 | 结果 |
+|---|---|
+| 在 `vendor_boot` ramdisk（788 条目）里找 `linker64`/`*.so` 可执行体 | 无：`.img` 全是 `vendor/firmware/ts/*.img`（触摸屏固件，非 ext4/erofs）；554 个 ELF 头**全部是 `.ko`**，无一 PIE 可执行体 |
+| `unshare -r` 造 userns 以拿到 `CAP_SYS_PTRACE` 跑 loader | ❌ 前提不存在：`# CONFIG_USER_NS is not set` |
+| 下 NDK 取 bionic sysroot | ❌ 沙箱根分区恒定 572MB 可用，NDK 停在 658878464/663987688B → `BadZipFile` |
+| 取官方 arm64 提取器用 qemu-user 跑 | ❌ 同缺 bionic；且沙箱已回收 `/tmp` 中的该文件 |
+
+⇒ **在本地沙箱里已无任何未试路径**（不是"没继续找"，是这几条依赖的资源本环境给不出：
+真机 bionic 侧 `linker64`+`libc.so`、或 ≥3GB 的可写根分区、或 `CONFIG_USER_NS`——**该内核关闭了后者**）。
+
+`android13-5.15` 的 `.ko` 加载路径也仍受 `MODULE_SIG_FORCE=y` 制约；上游链的做法是
+**先用内核写清 `sig_enforce`/`modules_disabled` 再 `finit_module`**，因此 loader 本体必须真跑，
+不能靠预加载绕开。
+
+## 沙箱可交付 vs 必须在设备上做（终局分工）
+
+沙箱已完成（可复核）：
+- 原语存在性 + 路由几何 —— **自编译提取器与官方二进制 66/66 字段一致**；
+- 本机 profile 全套偏移；
+- 官方 loader/APK 的 sha256 与 `sha256sum.txt` 完全一致（审计的是真件）；
+- loader 内部特征确认它就是 GhostLock（`__futex(FUTEX_WAIT/WAKE_PRIVATE)`、
+  `futex_hash_context_init`、`socketpair` 回收套接字、`SYS_clone`、W3 `TIF_SECCOMP`）；
+- 其自检方式：读 `/sys/fs/selinux/status` 偏移 12 的 u32（POLICYLOAD 序号），**不信 getenforce**。
+
+必须在设备/Pi 上完成：
+1. `uname -r` 与 profile 的 `release` 核对（逐字）；
+2. `/proc/iomem` → 填 `kernel_phys_load`；
+3. `id -G` 是否含 `readtracefs`、`/dev/uhid` 是否真实存在（决定可用路径）；
+4. `make -C userspace NDK_ROOT=... ` + `build.py apk`，随后 `--check` 级运行。
