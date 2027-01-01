@@ -1,0 +1,495 @@
+/workspace/b30039b0-04b6-4806-8def-c14b5178cc98/work/qs/usr/bin/qemu-system-aarch64: /workspace/b30039b0-04b6-4806-8def-c14b5178cc98/work/qs/usr/lib/x86_64-linux-gnu/libdaxctl.so.1: no version information available (required by /workspace/b30039b0-04b6-4806-8def-c14b5178cc98/work/qs/usr/lib/x86_64-linux-gnu/libpmem.so.1)
+/workspace/b30039b0-04b6-4806-8def-c14b5178cc98/work/qs/usr/bin/qemu-system-aarch64: /workspace/b30039b0-04b6-4806-8def-c14b5178cc98/work/qs/usr/lib/x86_64-linux-gnu/libndctl.so.6: no version information available (required by /workspace/b30039b0-04b6-4806-8def-c14b5178cc98/work/qs/usr/lib/x86_64-linux-gnu/libpmem.so.1)
+/workspace/b30039b0-04b6-4806-8def-c14b5178cc98/work/qs/usr/bin/qemu-system-aarch64: /workspace/b30039b0-04b6-4806-8def-c14b5178cc98/work/qs/usr/lib/x86_64-linux-gnu/libndctl.so.6: no version information available (required by /workspace/b30039b0-04b6-4806-8def-c14b5178cc98/work/qs/usr/lib/x86_64-linux-gnu/libpmem.so.1)
+/workspace/b30039b0-04b6-4806-8def-c14b5178cc98/work/qs/usr/bin/qemu-system-aarch64: /workspace/b30039b0-04b6-4806-8def-c14b5178cc98/work/qs/usr/lib/x86_64-linux-gnu/libndctl.so.6: no version information available (required by /workspace/b30039b0-04b6-4806-8def-c14b5178cc98/work/qs/usr/lib/x86_64-linux-gnu/libpmem.so.1)
+[    0.000000][    T0] (0)[0:swapper]Booting Linux on physical CPU 0x0000000000 [0x000f0510]
+[    0.000000][    T0] (0)[0:swapper]Linux version 5.15.149-android13-8-gc3acd08bd6a7 (build-user@build-host) (Android (8508608, based on r450784e) clang version 14.0.7 (https://android.googlesource.com/toolchain/llvm-project 4c603efb0cca074e9238af8b4106c30add4418f6), LLD 14.0.7) #1 SMP PREEMPT Thu Dec 19 04:26:41 UTC 2024
+[    0.000000][    T0] (0)[0:swapper]random: crng init done
+[    0.000000][    T0] (0)[0:swapper]Machine model: linux,dummy-virt
+[    0.000000][    T0] (0)[0:swapper]Stack Depot is disabled
+[    0.000000][    T0] (0)[0:swapper]KVM is not available. Ignoring kvm-arm.mode
+[    0.000000][    T0] (0)[0:swapper]efi: UEFI not found.
+[    0.000000][    T0] (0)[0:swapper]Zone ranges:
+[    0.000000][    T0] (0)[0:swapper]  DMA32    [mem 0x0000000040000000-0x000000007fffffff]
+[    0.000000][    T0] (0)[0:swapper]  Normal   empty
+[    0.000000][    T0] (0)[0:swapper]Movable zone start for each node
+[    0.000000][    T0] (0)[0:swapper]Early memory node ranges
+[    0.000000][    T0] (0)[0:swapper]  node   0: [mem 0x0000000040000000-0x000000007fffffff]
+[    0.000000][    T0] (0)[0:swapper]Initmem setup node 0 [mem 0x0000000040000000-0x000000007fffffff]
+[    0.000000][    T0] (0)[0:swapper]cma: Reserved 16 MiB at 0x000000007dc00000
+[    0.000000][    T0] (0)[0:swapper]psci: probing for conduit method from DT.
+[    0.000000][    T0] (0)[0:swapper]psci: PSCIv1.1 detected in firmware.
+[    0.000000][    T0] (0)[0:swapper]psci: Using standard PSCI v0.2 function IDs
+[    0.000000][    T0] (0)[0:swapper]psci: Trusted OS migration not required
+[    0.000000][    T0] (0)[0:swapper]psci: SMC Calling Convention v1.0
+[    0.000000][    T0] (0)[0:swapper]percpu: Embedded 29 pages/cpu s81856 r8192 d28736 u118784
+[    0.000000][    T0] (0)[0:swapper]Detected PIPT I-cache on CPU0
+[    0.000000][    T0] (0)[0:swapper]CPU features: SYS_ID_AA64MMFR1_EL1[11:8]: forced to 0
+[    0.000000][    T0] (0)[0:swapper]CPU features: detected: Branch Target Identification
+[    0.000000][    T0] (0)[0:swapper]CPU features: detected: Address authentication (IMP DEF algorithm)
+[    0.000000][    T0] (0)[0:swapper]CPU features: detected: Hardware dirty bit management
+[    0.000000][    T0] (0)[0:swapper]CPU features: detected: Spectre-v4
+[    0.000000][    T0] (0)[0:swapper]alternatives: patching kernel code
+[    0.000000][    T0] (0)[0:swapper]Built 1 zonelists, mobility grouping on.  Total pages: 258048
+[    0.000000][    T0] (0)[0:swapper]Kernel command line: stack_depot_disable=on kasan.stacktrace=off kvm-arm.mode=protected cgroup_disable=pressure console=ttyAMA0 lsm=selinux
+[    0.000000][    T0] (0)[0:swapper]cgroup: Disabling pressure control group feature
+[    0.000000][    T0] (0)[0:swapper]Dentry cache hash table entries: 131072 (order: 8, 1048576 bytes, linear)
+[    0.000000][    T0] (0)[0:swapper]Inode-cache hash table entries: 65536 (order: 7, 524288 bytes, linear)
+[    0.000000][    T0] (0)[0:swapper]mem auto-init: stack:all(zero), heap alloc:off, heap free:off
+[    0.000000][    T0] (0)[0:swapper]Memory: 956588K/1048576K available (24512K kernel code, 5710K rwdata, 18260K rodata, 2624K init, 1647K bss, 75604K reserved, 16384K cma-reserved)
+[    0.000000][    T0] (0)[0:swapper]SLUB: HWalign=64, Order=0-3, MinObjects=0, CPUs=1, Nodes=1
+[    0.000000][    T0] (0)[0:swapper]trace event string verifier disabled
+[    0.000000][    T0] (0)[0:swapper/0]rcu: Preemptible hierarchical RCU implementation.
+[    0.000000][    T0] (0)[0:swapper/0]rcu: 	RCU event tracing is enabled.
+[    0.000000][    T0] (0)[0:swapper/0]rcu: 	RCU dyntick-idle grace-period acceleration is enabled.
+[    0.000000][    T0] (0)[0:swapper/0]rcu: 	RCU restricting CPUs from NR_CPUS=32 to nr_cpu_ids=1.
+[    0.000000][    T0] (0)[0:swapper/0]rcu: 	RCU priority boosting: priority 1 delay 500 ms.
+[    0.000000][    T0] (0)[0:swapper/0]	Trampoline variant of Tasks RCU enabled.
+[    0.000000][    T0] (0)[0:swapper/0]	Tracing variant of Tasks RCU enabled.
+[    0.000000][    T0] (0)[0:swapper/0]rcu: RCU calculated value of scheduler-enlistment delay is 25 jiffies.
+[    0.000000][    T0] (0)[0:swapper/0]rcu: Adjusting geometry for rcu_fanout_leaf=16, nr_cpu_ids=1
+[    0.000000][    T0] (0)[0:swapper/0]NR_IRQS: 64, nr_irqs: 64, preallocated irqs: 0
+[    0.000000][    T0] (0)[0:swapper/0]Root IRQ handler: gic_handle_irq.cfi_jt
+[    0.000000][    T0] (0)[0:swapper/0]GICv2m: range[mem 0x08020000-0x08020fff], SPI[80:143]
+[    0.000000][    T0] (0)[0:swapper/0]rcu: 	Offload RCU callbacks from CPUs: (none).
+[    0.000000][    T0] (0)[0:swapper/0]kfence: initialized - using 524288 bytes for 63 objects at 0x(____ptrval____)-0x(____ptrval____)
+[    0.000000][    T0] (0)[0:swapper/0]arch_timer: cp15 timer(s) running at 1000.00MHz (virt).
+[    0.000000][    T0] (0)[0:swapper/0]clocksource: arch_sys_counter: mask: 0xffffffffffffff max_cycles: 0x1cd42e4dffb, max_idle_ns: 881590591483 ns
+[    0.000064][    T0] (0)[0:swapper/0]sched_clock: 56 bits at 1000MHz, resolution 1ns, wraps every 4398046511103ns
+[    0.015874][    T0] (0)[0:swapper/0]Calibrating delay loop (skipped), value calculated using timer frequency.. 2000.00 BogoMIPS (lpj=4000000)
+[    0.020089][    T0] (0)[0:swapper/0]pid_max: default: 32768 minimum: 301
+[    0.024101][    T0] (0)[0:swapper/0]LSM: Security Framework initializing
+[    0.025593][    T0] (0)[0:swapper/0]SELinux:  Initializing.
+[    0.028948][    T0] (0)[0:swapper/0]Mount-cache hash table entries: 2048 (order: 2, 16384 bytes, linear)
+[    0.029039][    T0] (0)[0:swapper/0]Mountpoint-cache hash table entries: 2048 (order: 2, 16384 bytes, linear)
+[    0.062585][    T1] (0)[1:swapper/0]/cpus/cpu-map: empty cluster
+[    0.076370][    T1] (0)[1:swapper/0]rcu: Hierarchical SRCU implementation.
+[    0.083572][    T1] (0)[1:swapper/0]dyndbg: Ignore empty _ddebug table in a CONFIG_DYNAMIC_DEBUG_CORE build
+[    0.084484][    T1] (0)[1:swapper/0]EFI services will not be available.
+[    0.088832][    T1] (0)[1:swapper/0]smp: Bringing up secondary CPUs ...
+[    0.088945][    T1] (0)[1:swapper/0]smp: Brought up 1 node, 1 CPU
+[    0.089000][    T1] (0)[1:swapper/0]SMP: Total of 1 processors activated.
+[    0.089187][    T1] (0)[1:swapper/0]CPU features: detected: 32-bit EL0 Support
+[    0.089248][    T1] (0)[1:swapper/0]CPU features: detected: 32-bit EL1 Support
+[    0.089278][    T1] (0)[1:swapper/0]CPU features: detected: ARMv8.4 Translation Table Level
+[    0.089309][    T1] (0)[1:swapper/0]CPU features: detected: Instruction cache invalidation not required for I/D coherence
+[    0.089338][    T1] (0)[1:swapper/0]CPU features: detected: Data cache clean to the PoU not required for I/D coherence
+[    0.089381][    T1] (0)[1:swapper/0]CPU features: detected: Common not Private translations
+[    0.089402][    T1] (0)[1:swapper/0]CPU features: detected: CRC32 instructions
+[    0.089418][    T1] (0)[1:swapper/0]CPU features: detected: E0PD
+[    0.089434][    T1] (0)[1:swapper/0]CPU features: detected: Enhanced Privileged Access Never
+[    0.089508][    T1] (0)[1:swapper/0]CPU features: detected: Generic authentication (IMP DEF algorithm)
+[    0.089524][    T1] (0)[1:swapper/0]CPU features: detected: RCpc load-acquire (LDAPR)
+[    0.089539][    T1] (0)[1:swapper/0]CPU features: detected: LSE atomic instructions
+[    0.089555][    T1] (0)[1:swapper/0]CPU features: detected: Privileged Access Never
+[    0.089570][    T1] (0)[1:swapper/0]CPU features: detected: RAS Extension Support
+[    0.089585][    T1] (0)[1:swapper/0]CPU features: detected: Random Number Generator
+[    0.089600][    T1] (0)[1:swapper/0]CPU features: detected: Speculation barrier (SB)
+[    0.089615][    T1] (0)[1:swapper/0]CPU features: detected: Stage-2 Force Write-Back
+[    0.089631][    T1] (0)[1:swapper/0]CPU features: detected: TLB range maintenance instructions
+[    0.089657][    T1] (0)[1:swapper/0]CPU features: detected: Speculative Store Bypassing Safe (SSBS)
+[    0.089673][    T1] (0)[1:swapper/0]CPU features: detected: Scalable Vector Extension
+[    0.136702][    T1] (0)[1:swapper/0]SVE: maximum available vector length 256 bytes per vector
+[    0.136777][    T1] (0)[1:swapper/0]SVE: default vector length 64 bytes per vector
+[    0.179343][    T1] (0)[1:swapper/0]CPU: All CPU(s) started at EL1
+[    0.265292][    T1] (0)[1:swapper/0]KASLR enabled
+[    0.271461][    T1] (0)[1:swapper/0]clocksource: jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 7645041785100000 ns
+[    0.271855][    T1] (0)[1:swapper/0]futex hash table entries: 256 (order: 2, 16384 bytes, linear)
+[    0.278568][    T1] (0)[1:swapper/0]pinctrl core: initialized pinctrl subsystem
+[    0.294817][    T1] (0)[1:swapper/0]NET: Registered PF_NETLINK/PF_ROUTE protocol family
+[    0.299085][    T1] (0)[1:swapper/0]cma: cmainfo(cma:reserved, count:32, caller:1  swapper/0)
+[    0.306903][    T1] (0)[1:swapper/0]DMA: preallocated 128 KiB GFP_KERNEL pool for atomic allocations
+[    0.307094][    T1] (0)[1:swapper/0]cma: cmainfo(cma:reserved, count:32, caller:1  swapper/0)
+[    0.307406][    T1] (0)[1:swapper/0]DMA: preallocated 128 KiB GFP_KERNEL|GFP_DMA32 pool for atomic allocations
+[    0.307727][    T1] (0)[1:swapper/0]audit: initializing netlink subsys (disabled)
+[    0.318160][   T24] (0)[24:kauditd]audit: type=2000 audit(0.172:1): state=initialized audit_enabled=0 res=1
+[    0.324612][    T1] (0)[1:swapper/0]thermal_sys: Registered thermal governor 'step_wise'
+[    0.324708][    T1] (0)[1:swapper/0]thermal_sys: Registered thermal governor 'user_space'
+[    0.324737][    T1] (0)[1:swapper/0]thermal_sys: Registered thermal governor 'power_allocator'
+[    0.327358][    T1] (0)[1:swapper/0]cpuidle: using governor menu
+[    0.328893][    T1] (0)[1:swapper/0]hw-breakpoint: found 6 breakpoint and 4 watchpoint registers.
+[    0.329411][    T1] (0)[1:swapper/0]ASID allocator initialised with 65536 entries
+[    0.330632][    T1] (0)[1:swapper/0]Serial: AMBA PL011 UART driver
+[    0.365541][    T1] (0)[1:swapper/0]9000000.pl011: ttyAMA0 at MMIO 0x9000000 (irq = 47, base_baud = 0) is a PL011 rev1
+[    0.389497][    T1] (0)[1:swapper/0]printk: console [ttyAMA0] enabled
+[    0.451015][    T1] (0)[1:swapper/0]iommu: Default domain type: Translated 
+[    0.451295][    T1] (0)[1:swapper/0]iommu: DMA domain TLB invalidation policy: strict mode 
+[    0.454325][    T1] (0)[1:swapper/0]SCSI subsystem initialized
+[    0.455260][    T1] (0)[1:swapper/0]usbcore: registered new interface driver usbfs
+[    0.455711][    T1] (0)[1:swapper/0]usbcore: registered new interface driver hub
+[    0.456052][    T1] (0)[1:swapper/0]usbcore: registered new device driver usb
+[    0.456993][    T1] (0)[1:swapper/0]mc: Linux media interface: v0.10
+[    0.457260][    T1] (0)[1:swapper/0]videodev: Linux video capture interface: v2.00
+[    0.458139][    T1] (0)[1:swapper/0]pps_core: LinuxPPS API ver. 1 registered
+[    0.458332][    T1] (0)[1:swapper/0]pps_core: Software ver. 5.3.6 - Copyright 2005-2007 Rodolfo Giometti <giometti@linux.it>
+[    0.458706][    T1] (0)[1:swapper/0]PTP clock support registered
+[    0.459086][    T1] (0)[1:swapper/0]EDAC MC: Ver: 3.0.0
+[    0.463089][    T1] (0)[1:swapper/0]Advanced Linux Sound Architecture Driver Initialized.
+[    0.471558][    T1] (0)[1:swapper/0]Bluetooth: Core ver 2.22
+[    0.471886][    T1] (0)[1:swapper/0]NET: Registered PF_BLUETOOTH protocol family
+[    0.472091][    T1] (0)[1:swapper/0]Bluetooth: HCI device and connection manager initialized
+[    0.472469][    T1] (0)[1:swapper/0]Bluetooth: HCI socket layer initialized
+[    0.472701][    T1] (0)[1:swapper/0]Bluetooth: L2CAP socket layer initialized
+[    0.473040][    T1] (0)[1:swapper/0]Bluetooth: SCO socket layer initialized
+[    0.474728][    T1] (0)[1:swapper/0]nfc: nfc_init: NFC Core ver 0.1
+[    0.475113][    T1] (0)[1:swapper/0]NET: Registered PF_NFC protocol family
+[    0.477483][    T1] (0)[1:swapper/0]clocksource: Switched to clocksource arch_sys_counter
+[    0.666425][    T1] (0)[1:swapper/0]VFS: Disk quotas dquot_6.6.0
+[    0.678719][    T1] (0)[1:swapper/0]VFS: Dquot-cache hash table entries: 512 (order 0, 4096 bytes)
+[    0.704919][    T1] (0)[1:swapper/0]NET: Registered PF_INET protocol family
+[    0.712008][    T1] (0)[1:swapper/0]IP idents hash table entries: 16384 (order: 5, 131072 bytes, linear)
+[    0.735525][    T1] (0)[1:swapper/0]tcp_listen_portaddr_hash hash table entries: 512 (order: 2, 20480 bytes, linear)
+[    0.735917][    T1] (0)[1:swapper/0]Table-perturb hash table entries: 65536 (order: 6, 262144 bytes, linear)
+[    0.736292][    T1] (0)[1:swapper/0]TCP established hash table entries: 8192 (order: 4, 65536 bytes, linear)
+[    0.736813][    T1] (0)[1:swapper/0]TCP bind hash table entries: 8192 (order: 6, 262144 bytes, linear)
+[    0.742418][    T1] (0)[1:swapper/0]TCP: Hash tables configured (established 8192 bind 8192)
+[    0.749407][    T1] (0)[1:swapper/0]UDP hash table entries: 512 (order: 3, 49152 bytes, linear)
+[    0.749963][    T1] (0)[1:swapper/0]UDP-Lite hash table entries: 512 (order: 3, 49152 bytes, linear)
+[    0.751752][    T1] (0)[1:swapper/0]NET: Registered PF_UNIX/PF_LOCAL protocol family
+[    0.752407][    T1] (0)[1:swapper/0]NET: Registered PF_XDP protocol family
+[    0.755483][    T1] (0)[1:swapper/0]PCI: CLS 0 bytes, default 64
+[    0.779147][    T8] (0)[8:kworker/u2:0]Trying to unpack rootfs image as initramfs...
+[    0.783087][    T1] (0)[1:swapper/0]hw perfevents: enabled with armv8_pmuv3 PMU driver, 7 counters available
+[    0.791126][    T1] (0)[1:swapper/0]kvm [1]: HYP mode not available
+[    0.808580][    T1] (0)[1:swapper/0][RB/E]rainbow_init: rainbow_init:330:enters
+[    0.809097][    T1] (0)[1:swapper/0][RB/E]rb_header_init: dtsi find fail
+[    0.809432][    T1] (0)[1:swapper/0][RB/E]rb_reason_register_apanic_notifier: rb_reason_register_apanic_notifier:286:enters
+[    0.809754][    T1] (0)[1:swapper/0]Initialise system trusted keyrings
+[    0.818184][    T1] (0)[1:swapper/0]workingset: timestamp_bits=46 max_order=18 bucket_order=0
+[    0.874406][    T1] (0)[1:swapper/0]Key type cifs.idmap registered
+[    0.874742][    T1] (0)[1:swapper/0]fuse: init (API version 7.36)
+[    0.901601][   T10] (0)[10:kworker/u2:1][Trace][kernel_stp_module][kernel_stp_work_init] kernel stp work init.
+[    0.901964][   T10] (0)[10:kworker/u2:1][Trace][kernel_stp_proc][kernel_stp_proc_init] g_proc_entry init success
+[    0.902615][    T1] (0)[1:swapper/0][Trace][kernel_stp_scanner][kernel_stp_scanner_register] kernel stp scanner init success at register.
+[    0.903005][    T1] (0)[1:swapper/0][Trace][kernel_stp_scanner][kernel_stp_scanner_register] kernel stp scanner list add node success.
+[    0.905286][   T10] (0)[10:kworker/u2:1][Trace][kernel_stp_scanner][kernel_stp_scanner_init] kernel stp scanner has init success at register
+[    0.905722][   T10] (0)[10:kworker/u2:1][Trace][kernel_stp_uploader][kernel_stp_uploader_init] kernel_stp_kobj_init ok!
+[    0.906028][   T10] (0)[10:kworker/u2:1][Trace][kernel_stp_module][kernel_stp_work_init] kernel stp module init success.
+[    0.957273][    T8] (0)[8:kworker/u2:0]Freeing initrd memory: 1056K
+[    0.966911][    T1] (0)[1:swapper/0]Key type asymmetric registered
+[    0.967186][    T1] (0)[1:swapper/0]Asymmetric key parser 'x509' registered
+[    0.967802][    T1] (0)[1:swapper/0]Block layer SCSI generic (bsg) driver version 0.4 loaded (major 239)
+[    0.969264][    T1] (0)[1:swapper/0]io scheduler mq-deadline registered
+[    0.969515][    T1] (0)[1:swapper/0]io scheduler kyber registered
+[    0.970173][    T1] (0)[1:swapper/0]io scheduler bfq registered
+[    0.980350][    T1] (0)[1:swapper/0]pl061_gpio 9030000.pl061: PL061 GPIO chip registered
+[    0.982295][    T1] (0)[1:swapper/0]pci-host-generic 4010000000.pcie: host bridge /pcie@10000000 ranges:
+[    0.983643][    T1] (0)[1:swapper/0]pci-host-generic 4010000000.pcie:       IO 0x003eff0000..0x003effffff -> 0x0000000000
+[    0.984418][    T1] (0)[1:swapper/0]pci-host-generic 4010000000.pcie:      MEM 0x0010000000..0x003efeffff -> 0x0010000000
+[    0.984722][    T1] (0)[1:swapper/0]pci-host-generic 4010000000.pcie:      MEM 0x8000000000..0xffffffffff -> 0x8000000000
+[    0.985926][    T1] (0)[1:swapper/0]pci-host-generic 4010000000.pcie: Memory resource size exceeds max for 32 bits
+[    0.986954][    T1] (0)[1:swapper/0]pci-host-generic 4010000000.pcie: ECAM at [mem 0x4010000000-0x401fffffff] for [bus 00-ff]
+[    0.988533][    T1] (0)[1:swapper/0]pci-host-generic 4010000000.pcie: PCI host bridge to bus 0000:00
+[    0.988940][    T1] (0)[1:swapper/0]pci_bus 0000:00: root bus resource [bus 00-ff]
+[    0.989290][    T1] (0)[1:swapper/0]pci_bus 0000:00: root bus resource [io  0x0000-0xffff]
+[    0.989530][    T1] (0)[1:swapper/0]pci_bus 0000:00: root bus resource [mem 0x10000000-0x3efeffff]
+[    0.989751][    T1] (0)[1:swapper/0]pci_bus 0000:00: root bus resource [mem 0x8000000000-0xffffffffff]
+[    0.991672][    T1] (0)[1:swapper/0]pci 0000:00:00.0: [1b36:0008] type 00 class 0x060000
+[    0.995355][    T1] (0)[1:swapper/0]pci 0000:00:01.0: [1af4:1000] type 00 class 0x020000
+[    0.995807][    T1] (0)[1:swapper/0]pci 0000:00:01.0: reg 0x10: [io  0x0000-0x001f]
+[    0.996057][    T1] (0)[1:swapper/0]pci 0000:00:01.0: reg 0x14: [mem 0x00000000-0x00000fff]
+[    0.996359][    T1] (0)[1:swapper/0]pci 0000:00:01.0: reg 0x20: [mem 0x00000000-0x00003fff 64bit pref]
+[    0.996695][    T1] (0)[1:swapper/0]pci 0000:00:01.0: reg 0x30: [mem 0x00000000-0x0003ffff pref]
+[    0.999875][    T1] (0)[1:swapper/0]pci 0000:00:01.0: BAR 6: assigned [mem 0x10000000-0x1003ffff pref]
+[    1.000423][    T1] (0)[1:swapper/0]pci 0000:00:01.0: BAR 4: assigned [mem 0x8000000000-0x8000003fff 64bit pref]
+[    1.000845][    T1] (0)[1:swapper/0]pci 0000:00:01.0: BAR 1: assigned [mem 0x10040000-0x10040fff]
+[    1.001105][    T1] (0)[1:swapper/0]pci 0000:00:01.0: BAR 0: assigned [io  0x1000-0x101f]
+[    1.010209][   T22] (0)[22:cpuhp/0]cacheinfo: Unable to detect cache hierarchy for CPU 0
+[    1.038187][    T1] (0)[1:swapper/0]brd: module loaded
+[    1.068897][    T1] (0)[1:swapper/0]loop: module loaded
+[    1.079898][    T1] (0)[1:swapper/0]wireguard: WireGuard 1.0.0 loaded. See www.wireguard.com for information.
+[    1.080202][    T1] (0)[1:swapper/0]wireguard: Copyright (C) 2015-2019 Jason A. Donenfeld <Jason@zx2c4.com>. All Rights Reserved.
+[    1.082581][    T1] (0)[1:swapper/0]MACsec IEEE 802.1AE
+[    1.088427][    T1] (0)[1:swapper/0]tun: Universal TUN/TAP device driver, 1.6
+[    1.088905][    T1] (0)[1:swapper/0]CAN device driver interface
+[    1.089185][    T1] (0)[1:swapper/0]PPP generic driver version 2.4.2
+[    1.089892][    T1] (0)[1:swapper/0]PPP BSD Compression module registered
+[    1.090161][    T1] (0)[1:swapper/0]PPP Deflate Compression module registered
+[    1.090511][    T1] (0)[1:swapper/0]PPP MPPE Compression module registered
+[    1.090721][    T1] (0)[1:swapper/0]NET: Registered PF_PPPOX protocol family
+[    1.090925][    T1] (0)[1:swapper/0]PPTP driver version 0.8.5
+[    1.092154][    T1] (0)[1:swapper/0]usbcore: registered new interface driver rtl8150
+[    1.092739][    T1] (0)[1:swapper/0]usbcore: registered new device driver r8152-cfgselector
+[    1.093077][    T1] (0)[1:swapper/0]usbcore: registered new interface driver r8152
+[    1.093467][    T1] (0)[1:swapper/0]usbcore: registered new interface driver asix
+[    1.093745][    T1] (0)[1:swapper/0]usbcore: registered new interface driver ax88179_178a
+[    1.094021][    T1] (0)[1:swapper/0]usbcore: registered new interface driver cdc_ether
+[    1.094283][    T1] (0)[1:swapper/0]usbcore: registered new interface driver cdc_eem
+[    1.094603][    T1] (0)[1:swapper/0]usbcore: registered new interface driver cdc_ncm
+[    1.094893][    T1] (0)[1:swapper/0]usbcore: registered new interface driver aqc111
+[    1.095159][    T1] (0)[1:swapper/0]usbcore: registered new interface driver r8153_ecm
+[    1.096329][    T1] (0)[1:swapper/0]ehci_hcd: USB 2.0 'Enhanced' Host Controller (EHCI) Driver
+[    1.096609][    T1] (0)[1:swapper/0]ehci-pci: EHCI PCI platform driver
+[    1.096918][    T1] (0)[1:swapper/0]ehci-platform: EHCI generic platform driver
+[    1.098266][    T1] (0)[1:swapper/0]usbcore: registered new interface driver cdc_acm
+[    1.098475][    T1] (0)[1:swapper/0]cdc_acm: USB Abstract Control Model driver for USB modems and ISDN adapters
+[    1.099279][    T1] (0)[1:swapper/0]usbcore: registered new interface driver uas
+[    1.099627][    T1] (0)[1:swapper/0]usbcore: registered new interface driver usb-storage
+[    1.102759][    T1] (0)[1:swapper/0]usbcore: registered new interface driver xpad
+[    1.107323][    T1] (0)[1:swapper/0]rtc-pl031 9010000.pl031: registered as rtc0
+[    1.108353][    T1] (0)[1:swapper/0]rtc-pl031 9010000.pl031: setting system clock to 2027-01-01T15:31:24 UTC (1798817484)
+[    1.112753][    T1] (0)[1:swapper/0]usbcore: registered new interface driver uvcvideo
+[    1.113018][    T1] (0)[1:swapper/0]gspca_main: v2.14.0 registered
+[    1.114141][    T1] (0)[1:swapper/0]device-mapper: uevent: version 1.0.3
+[    1.115466][    T1] (0)[1:swapper/0]device-mapper: ioctl: 4.45.0-ioctl (2021-03-22) initialised: dm-devel@redhat.com
+[    1.117021][    T1] (0)[1:swapper/0]Bluetooth: HCI UART driver ver 2.3
+[    1.117374][    T1] (0)[1:swapper/0]Bluetooth: HCI UART protocol H4 registered
+[    1.117645][    T1] (0)[1:swapper/0]Bluetooth: HCI UART protocol LL registered
+[    1.117969][    T1] (0)[1:swapper/0]Bluetooth: HCI UART protocol Broadcom registered
+[    1.118230][    T1] (0)[1:swapper/0]Bluetooth: HCI UART protocol QCA registered
+[    1.119903][    T1] (0)[1:swapper/0]sdhci: Secure Digital Host Controller Interface driver
+[    1.120133][    T1] (0)[1:swapper/0]sdhci: Copyright(c) Pierre Ossman
+[    1.120310][    T1] (0)[1:swapper/0]sdhci-pltfm: SDHCI platform and OF driver helper
+[    1.121815][    T1] (0)[1:swapper/0]hid: raw HID events driver (C) Jiri Kosina
+[    1.125704][    T1] (0)[1:swapper/0]usbcore: registered new interface driver usbhid
+[    1.125920][    T1] (0)[1:swapper/0]usbhid: USB HID core driver
+[    1.126711][    T1] (0)[1:swapper/0]ashmem: initialized
+[    1.127806][    T1] (0)[1:swapper/0]gnss: GNSS driver registered with major 509
+[    1.128462][    T1] (0)[1:swapper/0]uefi boottime is 0.0        
+[    1.129099][    T1] (0)[1:swapper/0]logger: created 128K log 'hwlog_exception'
+[    1.129749][    T1] (0)[1:swapper/0]logger: created 64K log 'hwlog_jank'
+[    1.130503][    T1] (0)[1:swapper/0]logger: created 256K log 'hwlog_dubai'
+[    1.130865][    T1] (0)[1:swapper/0]logger: created 32K log 'file_deleted'
+[    1.131773][    T1] (0)[1:swapper/0][I/hwlog_kernel] file del queue created success
+[    1.132022][    T1] (0)[1:swapper/0][I/hwlog_kernel] hw_log: created hwlog_wq
+[    1.132829][    T1] (0)[1:swapper/0]io_stat: resource init success
+[    1.133419][    T1] (0)[1:swapper/0][hotfile] hot_files_init,init success.
+[    1.133720][    T1] (0)[1:swapper/0]bootfail: func: bf_rmem_init line: 164, bootfail_mem find fail in DTSI
+[    1.134003][    T1] (0)[1:swapper/0]bootfail: func: bootfail_init line: 334, bf_rmem_init fail
+[    1.135645][    T1] (0)[1:swapper/0]usbcore: registered new interface driver snd-usb-audio
+[    1.138164][    T1] (0)[1:swapper/0]GACT probability NOT on
+[    1.138543][    T1] (0)[1:swapper/0]Mirror/redirect action on
+[    1.139179][    T1] (0)[1:swapper/0]netem: version 1.3
+[    1.139449][    T1] (0)[1:swapper/0]u32 classifier
+[    1.139577][    T1] (0)[1:swapper/0]    input device check on
+[    1.139721][    T1] (0)[1:swapper/0]    Actions configured
+[    1.147807][    T1] (0)[1:swapper/0]xt_time: kernel timezone is -0000
+[    1.148351][    T1] (0)[1:swapper/0]ipip: IPv4 and MPLS over IPv4 tunneling driver
+[    1.150726][    T1] (0)[1:swapper/0]gre: GRE over IPv4 demultiplexor driver
+[    1.150961][    T1] (0)[1:swapper/0]ip_gre: GRE over IPv4 tunneling driver
+[    1.154183][    T1] (0)[1:swapper/0]IPv4 over IPsec tunneling driver
+[    1.160308][    T1] (0)[1:swapper/0]Initializing XFRM netlink socket
+[    1.160790][    T1] (0)[1:swapper/0]IPsec XFRM device driver
+[    1.162462][    T1] (0)[1:swapper/0]NET: Registered PF_INET6 protocol family
+[    1.173260][    T1] (0)[1:swapper/0]Segment Routing with IPv6
+[    1.173614][    T1] (0)[1:swapper/0]In-situ OAM (IOAM) with IPv6
+[    1.174547][    T1] (0)[1:swapper/0]mip6: Mobile IPv6
+[    1.178010][    T1] (0)[1:swapper/0]sit: IPv6, IPv4 and MPLS over IPv4 tunneling driver
+[    1.181550][    T1] (0)[1:swapper/0]ip6_gre: GRE over IPv6 tunneling driver
+[    1.183384][    T1] (0)[1:swapper/0]NET: Registered PF_PACKET protocol family
+[    1.183913][    T1] (0)[1:swapper/0]NET: Registered PF_KEY protocol family
+[    1.184466][    T1] (0)[1:swapper/0]can: controller area network core
+[    1.185084][    T1] (0)[1:swapper/0]NET: Registered PF_CAN protocol family
+[    1.185412][    T1] (0)[1:swapper/0]can: raw protocol
+[    1.185690][    T1] (0)[1:swapper/0]can: broadcast manager protocol
+[    1.186030][    T1] (0)[1:swapper/0]can: netlink gateway - max_hops=1
+[    1.187010][    T1] (0)[1:swapper/0]Bluetooth: RFCOMM TTY layer initialized
+[    1.187378][    T1] (0)[1:swapper/0]Bluetooth: RFCOMM socket layer initialized
+[    1.187644][    T1] (0)[1:swapper/0]Bluetooth: RFCOMM ver 1.11
+[    1.187882][    T1] (0)[1:swapper/0]Bluetooth: HIDP (Human Interface Emulation) ver 1.2
+[    1.188134][    T1] (0)[1:swapper/0]Bluetooth: HIDP socket layer initialized
+[    1.188482][    T1] (0)[1:swapper/0]l2tp_core: L2TP core driver, V2.0
+[    1.188779][    T1] (0)[1:swapper/0]l2tp_ppp: PPPoL2TP kernel driver, V2.0
+[    1.189000][    T1] (0)[1:swapper/0]8021q: 802.1Q VLAN Support v1.8
+[    1.189619][    T1] (0)[1:swapper/0]tipc: Activated (version 2.0.0)
+[    1.191232][    T1] (0)[1:swapper/0]NET: Registered PF_TIPC protocol family
+[    1.195353][    T1] (0)[1:swapper/0]tipc: Started in single node mode
+[    1.196301][    T1] (0)[1:swapper/0]9pnet: Installing 9P2000 support
+[    1.201949][    T1] (0)[1:swapper/0]NET: Registered PF_IEEE802154 protocol family
+[    1.202596][    T1] (0)[1:swapper/0]Key type dns_resolver registered
+[    1.203107][    T1] (0)[1:swapper/0]NET: Registered PF_VSOCK protocol family
+[    1.206154][    T1] (0)[1:swapper/0]registered taskstats version 1
+[    1.207428][    T1] (0)[1:swapper/0]Loading compiled-in X.509 certificates
+[    1.226314][    T1] [2027:01:01 15:31:24](0)[1:swapper/0]Loaded X.509 cert 'Hihonor: kernel_os_ko_v11: 0175b5564307'
+[    1.229895][    T1] [2027:01:01 15:31:24](0)[1:swapper/0]Key type .fscrypt registered
+[    1.230132][    T1] [2027:01:01 15:31:24](0)[1:swapper/0]Key type fscrypt-provisioning registered
+[    1.276932][    T1] [2027:01:01 15:31:24](0)[1:swapper/0]input: gpio-keys as /devices/platform/gpio-keys/input/input0
+[    1.285043][    T1] [2027:01:01 15:31:24](0)[1:swapper/0]ALSA device list:
+[    1.285422][    T1] [2027:01:01 15:31:24](0)[1:swapper/0]  No soundcards found.
+[    1.289588][    T1] [2027:01:01 15:31:24](0)[1:swapper/0]uart-pl011 9000000.pl011: no DMA platform data
+[    1.387516][    T1] [2027:01:01 15:31:24](0)[1:swapper/0]Freeing unused kernel memory: 2624K
+[    1.389456][    T1] [2027:01:01 15:31:24](0)[1:swapper/0]Run /init as init process
+
+[m20] start
+[m20] mount(proc,/proc,proc) -> OK errno=0
+[m20] mount(sysfs,/sys,sysfs) -> OK errno=0
+[m20] mount(selinuxfs,/sys/fs/selinux,selinuxfs) -> OK errno=0
+[m20] [开机] PID1 ctx=kernel
+[m20] [开机] enforce=0 (n=1)
+[m20] sepolicy 读出 1588617 B magic=8cff7cf9
+[m20] open(load) fd=3 errno=0
+[    1.668021][   T21] [2027:01:01 15:31:24](0)[21:kworker/0:1][Trace][kernel_stp_scanner][kernel_stp_scanner_register] kernel stp scanner list add node success.
+[    1.668433][   T21] [2027:01:01 15:31:24](0)[21:kworker/0:1][TRACE][hw_rscan_module][rscan_init_do_work] +++root scan init end, result:0
+[    1.732503][    T1] [2027:01:01 15:31:24](0)[1:init]SELinux:  Permission bpf in class capability2 not defined in policy.
+[    1.732826][    T1] [2027:01:01 15:31:24](0)[1:init]SELinux:  Permission checkpoint_restore in class capability2 not defined in policy.
+[    1.733281][    T1] [2027:01:01 15:31:24](0)[1:init]SELinux:  Permission bpf in class cap2_userns not defined in policy.
+[    1.733543][    T1] [2027:01:01 15:31:24](0)[1:init]SELinux:  Permission checkpoint_restore in class cap2_userns not defined in policy.
+[    1.734050][    T1] [2027:01:01 15:31:24](0)[1:init]SELinux:  Class mctp_socket not defined in policy.
+[    1.734315][    T1] [2027:01:01 15:31:24](0)[1:init]SELinux: the above unknown classes and permissions will be denied
+[    1.759068][    T1] [2027:01:01 15:31:24](0)[1:init]SELinux:  policy capability network_peer_controls=1
+[    1.759365][    T1] [2027:01:01 15:31:24](0)[1:init]SELinux:  policy capability open_perms=1
+[    1.759607][    T1] [2027:01:01 15:31:24](0)[1:init]SELinux:  policy capability extended_socket_class=1
+[    1.759863][    T1] [2027:01:01 15:31:24](0)[1:init]SELinux:  policy capability always_check_network=0
+[    1.760120][    T1] [2027:01:01 15:31:24](0)[1:init]SELinux:  policy capability cgroup_seclabel=0
+[    1.760364][    T1] [2027:01:01 15:31:24](0)[1:init]SELinux:  policy capability nnp_nosuid_transition=1
+[    1.760621][    T1] [2027:01:01 15:31:24](0)[1:init]SELinux:  policy capability genfs_seclabel_symlinks=0
+[    1.760878][    T1] [2027:01:01 15:31:24](0)[1:init]SELinux:  policy capability ioctl_skip_cloexec=0
+[    2.020194][   T24] [2027:01:01 15:31:24](0)[24:kauditd]audit: type=1403 audit(1798817485.408:2): auid=4294967295 ses=4294967295 lsm=selinux res=1
+[m20] security_load_policy(1588617) -> 1588617 errno=0
+[m20] [加载后] enforce=0 (n=1)
+[m20] [加载后] PID1 ctx=u:r:kernel:s0
+[    2.025808][   T24] [2027:01:01 15:31:24](0)[24:kauditd]audit: type=1404 audit(1798817485.416:3): enforcing=1 old_enforcing=0 auid=4294967295 ses=4294967295 enabled=1 old-enabled=1 lsm=selinux res=1
+[m20] write(enforce,"1") -> 1 errno=0
+[m20] [置1后] enforce=1 (n=1)
+[    2.034240][   T24] [2027:01:01 15:31:24](0)[24:kauditd]audit: type=1400 audit(1798817485.420:4): avc:  denied  { write } for  pid=1 comm="init" name="/" dev="rootfs" ino=1 scontext=u:r:kernel:s0 tcontext=u:object_r:rootfs:s0 tclass=dir permissive=0
+[m20] 复制 /q20 -> /as_init (705928 B) open_errno=13
+[m20] lsetxattr(init_exec) -> -1 errno=2
+[m20] child execve errno=2
+[m20] /as_init 退出 status=0x900
+[m20] [exec 尝试后] PID1 ctx=u:r:kernel:s0
+[m20] [exec 尝试后] enforce=1 (n=1)
+
+[m20] ---- 在 PID1 当前上下文内联跑 Q20 ----
+
+########## Q20 原语矩阵（当前上下文见下）##########
+  Q20.入口             ctx=u:r:kernel:s0
+  enforce 节点值 = 1
+
+-- 换域尝试: setcon -> u:r:shell:s0 --
+[    2.052336][   T24] [2027:01:01 15:31:24](0)[24:kauditd]audit: type=1400 audit(1798817485.440:5): avc:  denied  { setcurrent } for  pid=1 comm="init" scontext=u:r:kernel:s0 tcontext=u:r:kernel:s0 tclass=process permissive=0
+  write(setcon) -> -1 errno=13 (Permission denied)
+  setcon 之后          ctx=u:r:kernel:s0
+
+-- 换域尝试: setcon -> u:r:init:s0 --
+[    2.054949][   T24] [2027:01:01 15:31:24](0)[24:kauditd]audit: type=1400 audit(1798817485.444:6): avc:  denied  { setcurrent } for  pid=1 comm="init" scontext=u:r:kernel:s0 tcontext=u:r:kernel:s0 tclass=process permissive=0
+  write(setcon) -> -1 errno=13 (Permission denied)
+  setcon 之后          ctx=u:r:kernel:s0
+
+-- 换域尝试: setcon -> u:r:adbd:s0 --
+[    2.056245][   T24] [2027:01:01 15:31:24](0)[24:kauditd]audit: type=1400 audit(1798817485.444:7): avc:  denied  { setcurrent } for  pid=1 comm="init" scontext=u:r:kernel:s0 tcontext=u:r:kernel:s0 tclass=process permissive=0
+  write(setcon) -> -1 errno=13 (Permission denied)
+  setcon 之后          ctx=u:r:kernel:s0
+
+-- 换域尝试: setcon -> u:r:dumpstate:s0 --
+[    2.058020][   T24] [2027:01:01 15:31:24](0)[24:kauditd]audit: type=1400 audit(1798817485.448:8): avc:  denied  { setcurrent } for  pid=1 comm="init" scontext=u:r:kernel:s0 tcontext=u:r:kernel:s0 tclass=process permissive=0
+  write(setcon) -> -1 errno=13 (Permission denied)
+  setcon 之后          ctx=u:r:kernel:s0
+  多轮 setcon 后      ctx=u:r:kernel:s0
+
+-- 路由 A: multicast_waiter (源码 route/multicast_waiter_route.cpp:75,90) --
+[    2.059742][   T24] [2027:01:01 15:31:24](0)[24:kauditd]audit: type=1400 audit(1798817485.448:9): avc:  denied  { create } for  pid=1 comm="init" scontext=u:r:kernel:s0 tcontext=u:r:kernel:s0 tclass=udp_socket permissive=0
+  socket(AF_INET,SOCK_DGRAM)                     -> errno=13 Permission denied  <<< MAC(EAACCES)
+
+-- 路由 B: tcp_zerocopy (源码 route/tcp_zerocopy_route.cpp:145,168,352) --
+[    2.061663][   T24] [2027:01:01 15:31:24](0)[24:kauditd]audit: type=1400 audit(1798817485.452:10): avc:  denied  { create } for  pid=1 comm="init" scontext=u:r:kernel:s0 tcontext=u:r:kernel:s0 tclass=tcp_socket permissive=0
+  socket(AF_INET,SOCK_STREAM)                    -> errno=13 Permission denied  <<< MAC(EAACCES)
+
+-- 路由 C: select_stack (route/select_stack_route.cpp:495,504) --
+  pselect(0,NULL,NULL,NULL,&tv)                  -> 0 OK
+
+-- 竞态本体：SYS_futex 裸调用 (race/thread_ops.cpp:19 + threads.cpp:188) --
+  futex(&fa,FUTEX_LOCK_PI,0)                     -> 0 OK
+  futex(&fa,FUTEX_UNLOCK_PI,1)                   -> errno=14 Bad address        
+  [upstream] futex(&fb,CMP_REQUEUE_PI,1,(void*)1,&fa,0) -> errno=38 Function not implemented 
+  [5-arg]    futex(&fb,CMP_REQUEUE_PI,1,(void*)1,&fa) -> errno=38 Function not implemented 
+  [tv0]      futex(&fb,CMP_REQUEUE_PI,1,&tv0,&fa,0) -> errno=38 Function not implemented 
+  [upstream] futex(&fb,WAIT_REQUEUE_PI,0,&tv,&fa,0) -> errno=38 Function not implemented 
+  [tvptr]  futex(&fb,WAIT_REQUEUE_PI,0,&tvz,&fa,0) -> errno=38 Function not implemented 
+  futex(FUTEX_WAKE,1) [普通对照]             -> 0 OK
+  [ctrl] futex(op=255 无效)                    -> errno=38 Function not implemented 
+  [ctrl] futex(LOCK_PI|PRIVATE 非法组合 op=1|128=129) -> 0 OK
+  [ctrl] futex(CMP_REQUEUE_PI|PRIVATE op=18|128=146) -> errno=38 Function not implemented 
+  [ctrl] futex(op=0 FUTEX_WAIT, 值不匹配)    -> errno=11 Resource temporarily unavailable 
+
+-- 对照与锚点 --
+[    2.068952][    T1] [2027:01:01 15:31:24](0)[1:init]uffd: Set unprivileged_userfaultfd sysctl knob to 1 if kernel faults must be handled without obtaining CAP_SYS_PTRACE capability
+  userfaultfd(0)                                 -> errno=1 Operation not permitted <<< capability(非 MAC)
+  prctl(PR_SET_DUMPABLE,1)                       -> 0 OK
+  socket(AF_UNIX,SOCK_STREAM)                    -> 3 OK
+  open(/proc/1/mem,O_RDWR)                       -> errno=22 Invalid argument   
+  Q20.结尾             ctx=u:r:kernel:s0
+  结束时 enforce = 1
+########## Q20 完 ##########
+[m20] sync + reboot
+[m20] reboot errno=22，挂住等 timeout 杀 qemu
+[   62.650927][   T60] [2027:01:01 15:32:26](0)[60:kworker/0:2]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[   62.651416][   T60] [2027:01:01 15:32:26](0)[60:kworker/0:2]io_stat:ERR: get stat path failed
+[   66.745836][   T60] [2027:01:01 15:32:30](0)[60:kworker/0:2]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[   66.746265][   T60] [2027:01:01 15:32:30](0)[60:kworker/0:2]io_stat:ERR: get stat path failed
+[   66.746604][   T60] [2027:01:01 15:32:30](0)[60:kworker/0:2]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[   70.841646][   T60] [2027:01:01 15:32:34](0)[60:kworker/0:2]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[   70.842069][   T60] [2027:01:01 15:32:34](0)[60:kworker/0:2]io_stat:ERR: get stat path failed
+[   70.842294][   T60] [2027:01:01 15:32:34](0)[60:kworker/0:2]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[   74.937660][   T60] [2027:01:01 15:32:38](0)[60:kworker/0:2]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[   74.938100][   T60] [2027:01:01 15:32:38](0)[60:kworker/0:2]io_stat:ERR: get stat path failed
+[   74.938328][   T60] [2027:01:01 15:32:38](0)[60:kworker/0:2]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[   79.033637][   T60] [2027:01:01 15:32:42](0)[60:kworker/0:2]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[   79.034079][   T60] [2027:01:01 15:32:42](0)[60:kworker/0:2]io_stat:ERR: get stat path failed
+[   79.034308][   T60] [2027:01:01 15:32:42](0)[60:kworker/0:2]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[   83.129649][   T60] [2027:01:01 15:32:46](0)[60:kworker/0:2]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[   83.130093][   T60] [2027:01:01 15:32:46](0)[60:kworker/0:2]io_stat:ERR: get stat path failed
+[   83.130320][   T60] [2027:01:01 15:32:46](0)[60:kworker/0:2]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[   87.225646][   T60] [2027:01:01 15:32:50](0)[60:kworker/0:2]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[   87.226079][   T60] [2027:01:01 15:32:50](0)[60:kworker/0:2]io_stat:ERR: get stat path failed
+[   87.226307][   T60] [2027:01:01 15:32:50](0)[60:kworker/0:2]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[   91.321864][   T60] [2027:01:01 15:32:54](0)[60:kworker/0:2]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[   91.322292][   T60] [2027:01:01 15:32:54](0)[60:kworker/0:2]io_stat:ERR: get stat path failed
+[   91.322523][   T60] [2027:01:01 15:32:54](0)[60:kworker/0:2]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[   95.420955][   T60] [2027:01:01 15:32:58](0)[60:kworker/0:2]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[   95.422037][   T60] [2027:01:01 15:32:58](0)[60:kworker/0:2]io_stat:ERR: get stat path failed
+[   95.422325][   T60] [2027:01:01 15:32:58](0)[60:kworker/0:2]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[   99.513717][   T60] [2027:01:01 15:33:02](0)[60:kworker/0:2]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[   99.514162][   T60] [2027:01:01 15:33:02](0)[60:kworker/0:2]io_stat:ERR: get stat path failed
+[   99.514390][   T60] [2027:01:01 15:33:02](0)[60:kworker/0:2]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[  103.609657][   T60] [2027:01:01 15:33:07](0)[60:kworker/0:2]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[  103.610097][   T60] [2027:01:01 15:33:07](0)[60:kworker/0:2]io_stat:ERR: get stat path failed
+[  103.610323][   T60] [2027:01:01 15:33:07](0)[60:kworker/0:2]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[  107.705638][   T60] [2027:01:01 15:33:11](0)[60:kworker/0:2]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[  107.706066][   T60] [2027:01:01 15:33:11](0)[60:kworker/0:2]io_stat:ERR: get stat path failed
+[  107.706292][   T60] [2027:01:01 15:33:11](0)[60:kworker/0:2]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[  111.801736][   T60] [2027:01:01 15:33:15](0)[60:kworker/0:2]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[  111.802170][   T60] [2027:01:01 15:33:15](0)[60:kworker/0:2]io_stat:ERR: get stat path failed
+[  111.802401][   T60] [2027:01:01 15:33:15](0)[60:kworker/0:2]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[  115.897822][   T60] [2027:01:01 15:33:19](0)[60:kworker/0:2]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[  115.898261][   T60] [2027:01:01 15:33:19](0)[60:kworker/0:2]io_stat:ERR: get stat path failed
+[  115.898505][   T60] [2027:01:01 15:33:19](0)[60:kworker/0:2]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[  119.993762][   T60] [2027:01:01 15:33:23](0)[60:kworker/0:2]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[  119.994219][   T60] [2027:01:01 15:33:23](0)[60:kworker/0:2]io_stat:ERR: get stat path failed
+[  119.994451][   T60] [2027:01:01 15:33:23](0)[60:kworker/0:2]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[  124.090071][   T60] [2027:01:01 15:33:27](0)[60:kworker/0:2]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[  124.090508][   T60] [2027:01:01 15:33:27](0)[60:kworker/0:2]io_stat:ERR: get stat path failed
+[  124.090737][   T60] [2027:01:01 15:33:27](0)[60:kworker/0:2]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[  128.185645][   T60] [2027:01:01 15:33:31](0)[60:kworker/0:2]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[  128.186096][   T60] [2027:01:01 15:33:31](0)[60:kworker/0:2]io_stat:ERR: get stat path failed
+[  128.186326][   T60] [2027:01:01 15:33:31](0)[60:kworker/0:2]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[  132.281675][   T60] [2027:01:01 15:33:35](0)[60:kworker/0:2]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[  132.282122][   T60] [2027:01:01 15:33:35](0)[60:kworker/0:2]io_stat:ERR: get stat path failed
+[  132.282351][   T60] [2027:01:01 15:33:35](0)[60:kworker/0:2]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[  136.377864][   T60] [2027:01:01 15:33:39](0)[60:kworker/0:2]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[  136.378304][   T60] [2027:01:01 15:33:39](0)[60:kworker/0:2]io_stat:ERR: get stat path failed
+[  136.378534][   T60] [2027:01:01 15:33:39](0)[60:kworker/0:2]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[  140.473778][   T60] [2027:01:01 15:33:43](0)[60:kworker/0:2]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[  140.474208][   T60] [2027:01:01 15:33:43](0)[60:kworker/0:2]io_stat:ERR: get stat path failed
+[  140.474438][   T60] [2027:01:01 15:33:43](0)[60:kworker/0:2]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[  144.569647][   T60] [2027:01:01 15:33:47](0)[60:kworker/0:2]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[  144.570084][   T60] [2027:01:01 15:33:47](0)[60:kworker/0:2]io_stat:ERR: get stat path failed
+[  144.570311][   T60] [2027:01:01 15:33:47](0)[60:kworker/0:2]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[  148.665635][   T60] [2027:01:01 15:33:52](0)[60:kworker/0:2]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[  148.666069][   T60] [2027:01:01 15:33:52](0)[60:kworker/0:2]io_stat:ERR: get stat path failed
+[  148.666296][   T60] [2027:01:01 15:33:52](0)[60:kworker/0:2]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[  152.761625][   T60] [2027:01:01 15:33:56](0)[60:kworker/0:2]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[  152.762052][   T60] [2027:01:01 15:33:56](0)[60:kworker/0:2]io_stat:ERR: get stat path failed
+[  152.762283][   T60] [2027:01:01 15:33:56](0)[60:kworker/0:2]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[  156.857847][   T60] [2027:01:01 15:34:00](0)[60:kworker/0:2]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[  156.858281][   T60] [2027:01:01 15:34:00](0)[60:kworker/0:2]io_stat:ERR: get stat path failed
+[  156.858513][   T60] [2027:01:01 15:34:00](0)[60:kworker/0:2]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[  160.956811][   T60] [2027:01:01 15:34:04](0)[60:kworker/0:2]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[  160.957877][   T60] [2027:01:01 15:34:04](0)[60:kworker/0:2]io_stat:ERR: get stat path failed
+[  160.958159][   T60] [2027:01:01 15:34:04](0)[60:kworker/0:2]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[  165.051208][   T60] [2027:01:01 15:34:08](0)[60:kworker/0:2]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[  165.051643][   T60] [2027:01:01 15:34:08](0)[60:kworker/0:2]io_stat:ERR: get stat path failed
+[  165.051870][   T60] [2027:01:01 15:34:08](0)[60:kworker/0:2]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[  169.145617][   T60] [2027:01:01 15:34:12](0)[60:kworker/0:2]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[  169.146043][   T60] [2027:01:01 15:34:12](0)[60:kworker/0:2]io_stat:ERR: get stat path failed
+[  169.146271][   T60] [2027:01:01 15:34:12](0)[60:kworker/0:2]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+qemu-system-aarch64: terminating on signal 15 from pid 13349 (timeout)
