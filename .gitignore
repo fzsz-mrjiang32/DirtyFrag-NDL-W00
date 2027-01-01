@@ -9,3 +9,7 @@ app/build/
 __pycache__/
 *.pyc
 build/
+
+# 证据日志需要入库（构建中间产物仍忽略）
+!docs/**/*.log
+!docs/qemu-results/*.log

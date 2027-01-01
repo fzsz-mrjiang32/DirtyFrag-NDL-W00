@@ -1,0 +1,166 @@
+P bind hash table entries: 8192 (order: 6, 262144 bytes, linear)
+[    0.804421][    T1] (1)[1:swapper/0]TCP: Hash tables configured (established 8192 bind 8192)
+[    0.806292][    T1] (1)[1:swapper/0]UDP hash table entries: 512 (order: 3, 49152 bytes, linear)
+[    0.807520][    T1] (1)[1:swapper/0]UDP-Lite hash table entries: 512 (order: 3, 49152 bytes, linear)
+[    0.808848][    T1] (1)[1:swapper/0]NET: Registered PF_UNIX/PF_LOCAL protocol family
+[    0.809415][    T1] (1)[1:swapper/0]NET: Registered PF_XDP protocol family
+[    0.809936][    T1] (1)[1:swapper/0]PCI: CLS 0 bytes, default 64
+[    0.820412][   T10] (1)[10:kworker/u4:1]Trying to unpack rootfs image as initramfs...
+[    0.855101][   T10] (1)[10:kworker/u4:1]rootfs image is not initramfs (invalid magic at start of compressed archive); looks like an initrd
+[    0.878961][    T1] (0)[1:swapper/0]hw perfevents: enabled with armv8_pmuv3 PMU driver, 7 counters available
+[    0.880871][    T1] (0)[1:swapper/0]kvm [1]: HYP mode not available
+[    0.884672][    T1] (0)[1:swapper/0][RB/E]rainbow_init: rainbow_init:330:enters
+[    0.884953][    T1] (0)[1:swapper/0][RB/E]rb_header_init: dtsi find fail
+[    0.885066][    T1] (0)[1:swapper/0][RB/E]rb_reason_register_apanic_notifier: rb_reason_register_apanic_notifier:286:enters
+[    0.885273][    T1] (0)[1:swapper/0]Initialise system trusted keyrings
+[    0.911872][    T1] (0)[1:swapper/0]workingset: timestamp_bits=46 max_order=18 bucket_order=0
+[    0.915777][   T10] (1)[10:kworker/u4:1]Freeing initrd memory: 4220K
+[    0.957930][    T1] (1)[1:swapper/0]Key type cifs.idmap registered
+[    0.958268][    T1] (1)[1:swapper/0]fuse: init (API version 7.36)
+[    0.983962][    T1] (1)[1:swapper/0][Trace][kernel_stp_scanner][kernel_stp_scanner_register] kernel stp scanner init success at register.
+[    0.984265][    T1] (1)[1:swapper/0][Trace][kernel_stp_scanner][kernel_stp_scanner_register] kernel stp scanner list add node success.
+[    0.990937][    T8] (0)[8:kworker/u4:0][Trace][kernel_stp_module][kernel_stp_work_init] kernel stp work init.
+[    0.991194][    T8] (0)[8:kworker/u4:0][Trace][kernel_stp_proc][kernel_stp_proc_init] g_proc_entry init success
+[    0.991701][    T8] (0)[8:kworker/u4:0][Trace][kernel_stp_scanner][kernel_stp_scanner_init] kernel stp scanner has init success at register
+[    0.992022][    T8] (0)[8:kworker/u4:0][Trace][kernel_stp_uploader][kernel_stp_uploader_init] kernel_stp_kobj_init ok!
+[    0.992208][    T8] (0)[8:kworker/u4:0][Trace][kernel_stp_module][kernel_stp_work_init] kernel stp module init success.
+[    1.022060][    T1] (1)[1:swapper/0]Key type asymmetric registered
+[    1.022259][    T1] (1)[1:swapper/0]Asymmetric key parser 'x509' registered
+[    1.022701][    T1] (1)[1:swapper/0]Block layer SCSI generic (bsg) driver version 0.4 loaded (major 239)
+[    1.023443][    T1] (1)[1:swapper/0]io scheduler mq-deadline registered
+[    1.023609][    T1] (1)[1:swapper/0]io scheduler kyber registered
+[    1.024088][    T1] (1)[1:swapper/0]io scheduler bfq registered
+[    1.029952][    T1] (1)[1:swapper/0]pl061_gpio 9030000.pl061: PL061 GPIO chip registered
+[    1.031182][    T1] (1)[1:swapper/0]pci-host-generic 4010000000.pcie: host bridge /pcie@10000000 ranges:
+[    1.031961][    T1] (1)[1:swapper/0]pci-host-generic 4010000000.pcie:       IO 0x003eff0000..0x003effffff -> 0x0000000000
+[    1.032541][    T1] (1)[1:swapper/0]pci-host-generic 4010000000.pcie:      MEM 0x0010000000..0x003efeffff -> 0x0010000000
+[    1.032755][    T1] (1)[1:swapper/0]pci-host-generic 4010000000.pcie:      MEM 0x8000000000..0xffffffffff -> 0x8000000000
+[    1.033343][    T1] (1)[1:swapper/0]pci-host-generic 4010000000.pcie: Memory resource size exceeds max for 32 bits
+[    1.033931][    T1] (1)[1:swapper/0]pci-host-generic 4010000000.pcie: ECAM at [mem 0x4010000000-0x401fffffff] for [bus 00-ff]
+[    1.035080][    T1] (1)[1:swapper/0]pci-host-generic 4010000000.pcie: PCI host bridge to bus 0000:00
+[    1.035398][    T1] (1)[1:swapper/0]pci_bus 0000:00: root bus resource [bus 00-ff]
+[    1.035568][    T1] (1)[1:swapper/0]pci_bus 0000:00: root bus resource [io  0x0000-0xffff]
+[    1.035722][    T1] (1)[1:swapper/0]pci_bus 0000:00: root bus resource [mem 0x10000000-0x3efeffff]
+[    1.035854][    T1] (1)[1:swapper/0]pci_bus 0000:00: root bus resource [mem 0x8000000000-0xffffffffff]
+[    1.037479][    T1] (1)[1:swapper/0]pci 0000:00:00.0: [1b36:0008] type 00 class 0x060000
+[    1.047450][   T22] (0)[22:cpuhp/0]cacheinfo: Unable to detect cache hierarchy for CPU 0
+[    1.071933][    T1] (1)[1:swapper/0]brd: module loaded
+[    1.088169][    T1] (1)[1:swapper/0]loop: module loaded
+[    1.092992][    T1] (0)[1:swapper/0]wireguard: WireGuard 1.0.0 loaded. See www.wireguard.com for information.
+[    1.093178][    T1] (0)[1:swapper/0]wireguard: Copyright (C) 2015-2019 Jason A. Donenfeld <Jason@zx2c4.com>. All Rights Reserved.
+[    1.094936][    T1] (0)[1:swapper/0]MACsec IEEE 802.1AE
+[    1.097240][    T1] (0)[1:swapper/0]tun: Universal TUN/TAP device driver, 1.6
+[    1.097562][    T1] (0)[1:swapper/0]CAN device driver interface
+[    1.097691][    T1] (0)[1:swapper/0]PPP generic driver version 2.4.2
+[    1.098148][    T1] (0)[1:swapper/0]PPP BSD Compression module registered
+[    1.098336][    T1] (0)[1:swapper/0]PPP Deflate Compression module registered
+[    1.098588][    T1] (0)[1:swapper/0]PPP MPPE Compression module registered
+[    1.098730][    T1] (0)[1:swapper/0]NET: Registered PF_PPPOX protocol family
+[    1.098927][    T1] (0)[1:swapper/0]PPTP driver version 0.8.5
+[    1.099738][    T1] (0)[1:swapper/0]usbcore: registered new interface driver rtl8150
+[    1.099900][    T1] (0)[1:swapper/0]usbcore: registered new device driver r8152-cfgselector
+[    1.100074][    T1] (0)[1:swapper/0]usbcore: registered new interface driver r8152
+[    1.100240][    T1] (0)[1:swapper/0]usbcore: registered new interface driver asix
+[    1.100403][    T1] (0)[1:swapper/0]usbcore: registered new interface driver ax88179_178a
+[    1.100565][    T1] (0)[1:swapper/0]usbcore: registered new interface driver cdc_ether
+[    1.100727][    T1] (0)[1:swapper/0]usbcore: registered new interface driver cdc_eem
+[    1.100916][    T1] (0)[1:swapper/0]usbcore: registered new interface driver cdc_ncm
+[    1.101080][    T1] (0)[1:swapper/0]usbcore: registered new interface driver aqc111
+[    1.101235][    T1] (0)[1:swapper/0]usbcore: registered new interface driver r8153_ecm
+[    1.101914][    T1] (0)[1:swapper/0]ehci_hcd: USB 2.0 'Enhanced' Host Controller (EHCI) Driver
+[    1.102102][    T1] (0)[1:swapper/0]ehci-pci: EHCI PCI platform driver
+[    1.102303][    T1] (0)[1:swapper/0]ehci-platform: EHCI generic platform driver
+[    1.103148][    T1] (0)[1:swapper/0]usbcore: registered new interface driver cdc_acm
+[    1.103276][    T1] (0)[1:swapper/0]cdc_acm: USB Abstract Control Model driver for USB modems and ISDN adapters
+[    1.104113][    T1] (1)[1:swapper/0]usbcore: registered new interface driver uas
+[    1.104348][    T1] (1)[1:swapper/0]usbcore: registered new interface driver usb-storage
+[    1.106832][    T1] (1)[1:swapper/0]usbcore: registered new interface driver xpad
+[    1.110342][    T1] (1)[1:swapper/0]rtc-pl031 9010000.pl031: registered as rtc0
+[    1.111706][    T1] (1)[1:swapper/0]rtc-pl031 9010000.pl031: setting system clock to 2026-12-30T18:30:33 UTC (1798655433)
+[    1.112914][    T1] (1)[1:swapper/0]usbcore: registered new interface driver uvcvideo
+[    1.113073][    T1] (1)[1:swapper/0]gspca_main: v2.14.0 registered
+[    1.113705][    T1] (1)[1:swapper/0]device-mapper: uevent: version 1.0.3
+[    1.114328][    T1] (1)[1:swapper/0]device-mapper: ioctl: 4.45.0-ioctl (2021-03-22) initialised: dm-devel@redhat.com
+[    1.115852][    T1] (0)[1:swapper/0]Bluetooth: HCI UART driver ver 2.3
+[    1.116042][    T1] (0)[1:swapper/0]Bluetooth: HCI UART protocol H4 registered
+[    1.116222][    T1] (0)[1:swapper/0]Bluetooth: HCI UART protocol LL registered
+[    1.116451][    T1] (0)[1:swapper/0]Bluetooth: HCI UART protocol Broadcom registered
+[    1.116604][    T1] (0)[1:swapper/0]Bluetooth: HCI UART protocol QCA registered
+[    1.118202][    T1] (0)[1:swapper/0]sdhci: Secure Digital Host Controller Interface driver
+[    1.118341][    T1] (0)[1:swapper/0]sdhci: Copyright(c) Pierre Ossman
+[    1.118455][    T1] (0)[1:swapper/0]sdhci-pltfm: SDHCI platform and OF driver helper
+[    1.119367][    T1] (0)[1:swapper/0]hid: raw HID events driver (C) Jiri Kosina
+[    1.122252][    T1] (0)[1:swapper/0]usbcore: registered new interface driver usbhid
+[    1.122385][    T1] (0)[1:swapper/0]usbhid: USB HID core driver
+[    1.123076][    T1] (0)[1:swapper/0]ashmem: initialized
+[    1.123899][    T1] (0)[1:swapper/0]gnss: GNSS driver registered with major 509
+[    1.124331][    T1] (0)[1:swapper/0]uefi boottime is 0.0        
+[    1.124792][    T1] (0)[1:swapper/0]logger: created 128K log 'hwlog_exception'
+[    1.125155][    T1] (0)[1:swapper/0]logger: created 64K log 'hwlog_jank'
+[    1.125546][    T1] (0)[1:swapper/0]logger: created 256K log 'hwlog_dubai'
+[    1.125760][    T1] (0)[1:swapper/0]logger: created 32K log 'file_deleted'
+[    1.126937][    T1] (0)[1:swapper/0][I/hwlog_kernel] file del queue created success
+[    1.127120][    T1] (0)[1:swapper/0][I/hwlog_kernel] hw_log: created hwlog_wq
+[    1.128000][    T1] (1)[1:swapper/0]io_stat: resource init success
+[    1.128406][    T1] (1)[1:swapper/0][hotfile] hot_files_init,init success.
+[    1.128612][    T1] (1)[1:swapper/0]bootfail: func: bf_rmem_init line: 164, bootfail_mem find fail in DTSI
+[    1.128791][    T1] (1)[1:swapper/0]bootfail: func: bootfail_init line: 334, bf_rmem_init fail
+[    1.130052][    T1] (1)[1:swapper/0]usbcore: registered new interface driver snd-usb-audio
+[    1.132560][    T1] (1)[1:swapper/0]GACT probability NOT on
+[    1.132879][    T1] (1)[1:swapper/0]Mirror/redirect action on
+[    1.133368][    T1] (1)[1:swapper/0]netem: version 1.3
+[    1.133564][    T1] (1)[1:swapper/0]u32 classifier
+[    1.133650][    T1] (1)[1:swapper/0]    input device check on
+[    1.133745][    T1] (1)[1:swapper/0]    Actions configured
+[    1.140503][    T1] (1)[1:swapper/0]xt_time: kernel timezone is -0000
+[    1.140932][    T1] (1)[1:swapper/0]ipip: IPv4 and MPLS over IPv4 tunneling driver
+[    1.142944][    T1] (1)[1:swapper/0]gre: GRE over IPv4 demultiplexor driver
+[    1.143100][    T1] (1)[1:swapper/0]ip_gre: GRE over IPv4 tunneling driver
+[    1.145404][    T1] (1)[1:swapper/0]IPv4 over IPsec tunneling driver
+[    1.148513][    T1] (1)[1:swapper/0]Initializing XFRM netlink socket
+[    1.148814][    T1] (1)[1:swapper/0]IPsec XFRM device driver
+[    1.149958][    T1] (1)[1:swapper/0]NET: Registered PF_INET6 protocol family
+[    1.159712][    T1] (1)[1:swapper/0]Segment Routing with IPv6
+[    1.159937][    T1] (1)[1:swapper/0]In-situ OAM (IOAM) with IPv6
+[    1.160721][    T1] (1)[1:swapper/0]mip6: Mobile IPv6
+[    1.163685][    T1] (1)[1:swapper/0]sit: IPv6, IPv4 and MPLS over IPv4 tunneling driver
+[    1.166421][    T1] (1)[1:swapper/0]ip6_gre: GRE over IPv6 tunneling driver
+[    1.167928][    T1] (1)[1:swapper/0]NET: Registered PF_PACKET protocol family
+[    1.168366][    T1] (1)[1:swapper/0]NET: Registered PF_KEY protocol family
+[    1.168820][    T1] (1)[1:swapper/0]can: controller area network core
+[    1.169317][    T1] (1)[1:swapper/0]NET: Registered PF_CAN protocol family
+[    1.169461][    T1] (1)[1:swapper/0]can: raw protocol
+[    1.169676][    T1] (1)[1:swapper/0]can: broadcast manager protocol
+[    1.169908][    T1] (1)[1:swapper/0]can: netlink gateway - max_hops=1
+[    1.170772][    T1] (0)[1:swapper/0]Bluetooth: RFCOMM TTY layer initialized
+[    1.171115][    T1] (0)[1:swapper/0]Bluetooth: RFCOMM socket layer initialized
+[    1.171344][    T1] (0)[1:swapper/0]Bluetooth: RFCOMM ver 1.11
+[    1.171544][    T1] (0)[1:swapper/0]Bluetooth: HIDP (Human Interface Emulation) ver 1.2
+[    1.171901][    T1] (0)[1:swapper/0]Bluetooth: HIDP socket layer initialized
+[    1.172218][    T1] (0)[1:swapper/0]l2tp_core: L2TP core driver, V2.0
+[    1.172479][    T1] (0)[1:swapper/0]l2tp_ppp: PPPoL2TP kernel driver, V2.0
+[    1.172648][    T1] (0)[1:swapper/0]8021q: 802.1Q VLAN Support v1.8
+[    1.173109][    T1] (0)[1:swapper/0]tipc: Activated (version 2.0.0)
+[    1.174590][    T1] (0)[1:swapper/0]NET: Registered PF_TIPC protocol family
+[    1.176525][    T1] (0)[1:swapper/0]tipc: Started in single node mode
+[    1.177348][    T1] (0)[1:swapper/0]9pnet: Installing 9P2000 support
+[    1.178916][    T1] (0)[1:swapper/0]NET: Registered PF_IEEE802154 protocol family
+[    1.179436][    T1] (0)[1:swapper/0]Key type dns_resolver registered
+[    1.179791][    T1] (0)[1:swapper/0]NET: Registered PF_VSOCK protocol family
+[    1.181835][    T1] (0)[1:swapper/0]registered taskstats version 1
+[    1.183309][    T1] (1)[1:swapper/0]Loading compiled-in X.509 certificates
+[    1.197078][    T1] (0)[1:swapper/0]Loaded X.509 cert 'Hihonor: kernel_os_ko_v11: 0175b5564307'
+[    1.198968][    T1] (0)[1:swapper/0]Key type .fscrypt registered
+[    1.199101][    T1] (0)[1:swapper/0]Key type fscrypt-provisioning registered
+[    1.212361][    T1] (1)[1:swapper/0]input: gpio-keys as /devices/platform/gpio-keys/input/input0
+[    1.221894][    T1] (1)[1:swapper/0]ALSA device list:
+[    1.222082][    T1] (1)[1:swapper/0]  No soundcards found.
+[    1.226131][    T1] (1)[1:swapper/0]uart-pl011 9000000.pl011: no DMA platform data
+[    1.262386][    T1] (1)[1:swapper/0]Freeing unused kernel memory: 2624K
+[    1.263606][    T1] (1)[1:swapper/0]Run /init as init process
+[    1.274300][    T1] (1)[1:swapper/0]Failed to execute /init (error -2)
+[    1.274471][    T1] (1)[1:swapper/0]Run /sbin/init as init process
+[    1.275157][    T1] (1)[1:swapper/0]Run /etc/init as init process
+[    1.275577][    T1] (1)[1:swapper/0]Run /bin/init as init process
+[    1.275969][    T1] (1)[1:swapper/0]Run /bin/sh as init process
+[    1.276559][    T1] (1)[1:swapper/0]

@@ -1,0 +1,37 @@
+=== INIT ===
+[    0.882301][    T1] (0)[1:init]request_module fs-devtmpfs succeeded, but still no fs?
+dev2 mount errno=19
+dev2 nodes: 
+  dev2 计数=0
+dev nodes: console 
+  /dev 计数=1 (devtmpfs 被遮=no)
+uhid misc minor=239
+uhid major=-1
+uhid node open=3 errno=0 OK
+devices 中 uhid/uinput 行=0
+misc> 239 uhid
+misc> 223 uinput
+已加载模块数=0
+cmdline= stack_depot_disable=on kasan.stacktrace=off kvm-arm.mode=protected cgroup_disable=pressure console=ttyAMA0 panic=-1
+kallsyms wacom=326 uhid_device=2
+enforce(before)=? 
+sepolicy read=1588617
+open load errno=2
+current ctx=kernel
+=== PROBE ===
+PROBE begin rd=88
+open(/dev/uhid)=3 errno=0 OK
+UHID_CREATE2 errno=25 Inappropriate ioctl for device
+probe exit=2 signal=0
+slabinfo open=3 errno=0
+  slab| slabinfo - version: 2.1
+  slab| # name            <active_objs> <num_objs> <objsize> <objper
+  slab| slub_track_cache       0      0    112   36    1 : tunables 
+  slab> avtab_extended_perms    204    204     40  102    1 : tunables    0    0    0 : slabdata      2      2      0
+  slab> avc_xperms_data      256    256     32  128    1 : tunables    0    0    0 : slabdata      2      2      0
+  slab> avc_xperms_node      146    146     56   73    1 : tunables    0    0    0 : slabdata      2      2      0
+  slab> avc_node             112    112     72   56    1 : tunables    0    0    0 : slabdata      2      2      0
+  slab> kmalloc-2k           192    192   2048   16    8 : tunables    0    0    0 : slabdata     12     12      0
+  slab> kmalloc-1k           496    496   1024   16    4 : tunables    0    0    0 : slabdata     31     31      0
+=== END ===
+[    2.283079][    T1] [2026:12:30 18:34:39](0)[1:init]
