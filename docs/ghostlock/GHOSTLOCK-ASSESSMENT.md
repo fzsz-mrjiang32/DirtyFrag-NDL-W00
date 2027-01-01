@@ -186,3 +186,62 @@ python3 build.py apk
 注意第 3 步的实测坑：`Makefile` 里 `NDK_ROOT ?= $(or $(ANDROID_NDK_HOME),$(ANDROID_NDK_ROOT))`，
 两者都没设时会静默拼出 `/toolchains/llvm/...`（前导斜杠+空目录），报
 `No such file or directory` 而不是"未找到 NDK"——我就是被这个误导了一次。
+
+## loader 侧确认（本轮新证据：官方 APK 内的 arm64 exploit 本体）
+
+从 `LSPrivilege-release.apk`（sha256 见 `artifacts/lsprivilege/SHA256SUMS.txt`）取出
+`lib/arm64-v8a/liblsprivilege.so`（321824 B，**ELF PIE、interpreter `/system/bin/linker64`**）
+与 `libextract.so`（1756928 B）。字符串审查确认它就是 GhostLock 实现：
+
+```text
+SYSCHK(__futex((uint32_t *) &ks->inc_futex[id], FUTEX_WAIT...
+SYSCHK(__futex((uint32_t *) futex_addr, FUTEX_WAKE_PRIVATE...
+SYSCHK(futex_hash_context_init(&ks->futex_hash, ks->futex...
+SYSCHK(socketpair(AF_UNIX, SOCK_STREAM, 0, reclaim_sv.dat...
+SYSCHK(socketpair(AF_UNIX, SOCK_STREAM, 0, pcp_shaping_sv...
+SYSCHK(syscall(SYS_clone, SIGCHLD, nullptr, nullptr, null...
+W3: TIF_SECCOMP / seccomp mode / W3 seccomp bypass failed after %u chain rounds
+NoNewPrivs=%s Seccomp=%s Seccomp_filters=%s
+```
+
+`libextract.so` 内亦含本次全部推导线索的**文案源头**，与我看到的 stderr 逐字一致：
+`(CVE-2026-43499 primitive present (remove_waiter...`、`setsockopt depth 0x`/`futex depth 0x`、
+`embedded kallsyms table is recovered from the k...`。
+
+## 它如何确认自己真的拿到了 permissive（值得抄进我们的验证器）
+
+loader 自带脚本用 **selinuxfs 的 `status` 页序列号**判断，而不是信 `getenforce`/errno：
+
+```sh
+BEFORE_POLICYLOAD=$(od -An -tu4 -j12 -N4 /sys/fs/selinux/status)
+... 触发写 ...
+AFTER_POLICYLOAD=$(od -An -tu4 -j12 -N4 /sys/fs/selinux/status)
+cat /sys/fs/selinux/policy > "$POLICY"      # 另存实际生效策略
+cat /proc/cmdline; cat /proc/modules; uname -r    # KMI 与 iomem 缓存
+cp /proc/iomem "$DEBUG_DIR/iomem.txt"
+```
+
+⇒ 两点直接解释我们的处境：
+1. **`kernel_phys_load` 的正确来源就是设备上的 `/proc/iomem`**（官方流程会缓存它），
+   这印证了我把提取器在沙箱里得到的 `0xffff0000` 判为污染值是对的（那读的是宿主）。
+2. 它与本仓库 `docs/BYPASS-STATIC-PROOF.md` 的立场一致：**判定 SELinux 状态要用真动作/内核侧信号**，
+   不要信 `getenforce` 返回码。
+
+## QEMU 实跑的准确阻塞（已量化，不是"做不到"的模糊说法）
+
+- 需要 bionic `linker64` + `libc.so` 才能用 `qemu-aarch64` 跑 `liblsprivilege.so`；
+  **本固件包内没有**（`vendor_boot` 的 788 个 cpio 条目里无 `system/bin`，
+  `linker64` 只是符号串），需要 `system.img` 或 NDK sysroot。
+- NDK r27c 下载已到 658882560/663987688 B，但沙箱 `/tmp` 所在根分区仅剩 572MB，
+  且 zip 尾部（中央目录）未下完 → `zipfile.BadZipFile`；`/workspace` 挂载另有 8.0G 可用，
+  下一次下载可直接落在那里。
+- 结论：**loader 是真件（可审计），profile 已源码级复现，但端到端跑通仍需在 Pi 4B 上做**
+  （有空间、有原生 aarch64、有 /dev/kvm 时序）。
+
+## 建议的下一步产物（我可在沙箱完成的部分）
+
+1. 把 `artifacts/lsprivilege/` 的 apk/so 与 SHA256 一并入库，作为可校验输入；
+2. 在 Pi 上：`make -C userspace NDK_ROOT=... -j4`（注意 `NDK_ROOT` 必须显式给，
+   见上文 Makefile 坑），或直接改用 `liblsprivilege.so` + bionic sysroot；
+3. 用我们已生成的 profile 填 `kernel_phys_load`（来源 = 设备 `/proc/iomem`），
+   再跑 `--check` 级流程（不触发写就不 panic）。
