@@ -70,3 +70,46 @@ QEMU 能给的（内核可引导、BTF 完整、堆尺寸）已经给完，见 `
 
 所以本文件的产出是：**一份可直接投喂 LSPrivilege 的本机 profile + 原语存在性判定**，
 剩下的判定必须落到设备上，一次 `--check` 级运行即可（不触发写，就不会 panic）。
+
+## 数据修正（本轮新增，2026-12-31）
+
+**发现一处必须删掉的错误数据**：提取器输出
+
+```
+info: iomem source /proc/iomem
+info: iomem; kernel_phys_load=0xffff0000 kernel_phys_offset=0x0
+```
+
+它读的是**运行提取器的宿主（x86 沙箱）**的 `/proc/iomem`，不是本设备的值。
+已验证的 HONOR `5.15.180` profile 里 `kernel_phys_load = 2818572288`（`0xA8000000`），
+而我们拿到的是 `0xffff0000` —— 量级和语义都不对，属于**宿主污染**。
+
+处理：按 `5.15-template.conf` 的规则把两字段改为 `null`
+（模板原文：*未知写 null；运行时按 SoC 公式回退*），
+比留一个错值安全。已在 profile 内注释说明来源。
+
+尝试修正但未成功的路径（记录以免重复浪费）：
+`dtbo.img`（50331648 B）内**找不到裸 FDT 魔数 `d0 fe ed ab`**（被厂商打包/压缩），
+`lsprivilege-extract` 也明确拒绝：`input is not an Android boot image or arm64 Image`。
+⇒ 本固件包内无法得到 SM8650 内存基址；需要 `vendor_boot` 之外的 `.dtb`/`dtsi`
+或设备上 `cat /proc/iomem` 一次。
+
+## 提取可复现性（新证据）
+
+`boot.img` 与裸 `Image` 分别喂给提取器，产出的 profile **逐字节相同**（diff 0 行），
+说明几何推导稳定、不依赖容器格式。两次 stderr 亦一致。
+
+## 与已验证 HONOR profile 的一致性（说明几何不是乱码）
+
+| 字段 | 我们（5.15.149） | HONOR 5.15.180（上游已验证） |
+|---|---|---|
+| `route` | `multicast_waiter` | `multicast_waiter` |
+| `buffer_size` / `task_offset` / `lock_offset` / `compact_waiter` | 264 / 48 / 56 / 1 | 264 / 48 / 56 / 1 |
+| `route.waiter_off` | 104 | 96 |
+| `cred.copy_size` / `caps_offset` / `caps_count` / `caps_value` | 176 / 48 / 3 / 2199023255551 | 176 / 48 / 3 / 2199023255551 |
+| `task_struct.cred` | 1848 | 1944 |
+| `kernelsnitch.mm_struct_sz` | 1024 | 1024 |
+
+⇒ **通用几何（cred、路由结构、slab 尺寸）完全一致**，只有随内核构建变化的符号偏移与
+`task_struct` 内部偏移不同 —— 这正是同 KMI 家族应有的形态。
+`task_struct.cred` 相差 96 字节需要注意：它不是恒定值，必须用本机推导值（我们已用提取器结果）。
