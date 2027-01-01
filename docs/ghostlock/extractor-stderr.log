@@ -1,0 +1,11 @@
+info: kallsyms layout pre-6.4 recovered (192068 symbols)
+info: iomem source /proc/iomem
+info: iomem; kernel_phys_load=0xffff0000 kernel_phys_offset=0x0
+info: (CVE-2026-43499 primitive present (remove_waiter@0x17c7ae8 still uses current)
+warning: pselect_waiter_shift derivation failed: pselect/futex overlap is not a non-negative qword: -224
+info: nf_logger loggers=0x2c89ff8 nfulnl_logger=0x2c8a0d0 ulog=1 slot=0x2c8a000
+warning: pselect_waiter_shift unavailable; no family fallback is defined for this release
+info: sizeof(mm_struct)=0x428 (MM_STRUCT_SZ=0x500 in userspace/core/common.h)
+info: multicast waiter_off derived = 0x68 (setsockopt depth 0x358 - futex depth 0x2f0)
+info: 5.15.149-android13-8-gc3acd08bd6a7 profile is an unverified candidate; the app validates fields before any execution
+missing: struct_slab_cache

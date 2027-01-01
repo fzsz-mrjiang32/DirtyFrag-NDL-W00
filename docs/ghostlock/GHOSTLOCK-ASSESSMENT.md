@@ -1,0 +1,72 @@
+# GhostLock（CVE-2026-43499）在本设备的判定（2026-12-31）
+
+## 结论修正（推翻我自己此前两条记录）
+
+| 我此前的结论 | 实际 | 依据 |
+|---|---|---|
+| 「GhostLock 已由几何判死（waiter word = −28）」 | **错**。−28 属于 `pselect` 路由失败，而 5.15 的正解是 **`multicast_waiter`** 路由，已推导成功 | `lsprivilege-extract` 输出：`CVE-2026-43499 primitive present (remove_waiter@0x17c7ae8 still uses current)`；`multicast waiter_off derived = 0x68 (setsockopt depth 0x358 − futex depth 0x2f0)` |
+| 「Image 内 kallsyms 名字表不可静态解析」 | **错**。是 pre-6.4 布局，可完整恢复 | `kallsyms layout pre-6.4 recovered (192068 symbols)` |
+
+⇒ **GhostLock 是本会话中第一条「本设备内核被工具判定为存在原语」的 CVE**，且其入口正是
+`adb shell`（uid 2000 / `u:r:shell:s0`）——与我们现有的 root 通道同一位置。
+
+## 工具与可复现性
+
+| 文件 | sha256 |
+|---|---|
+| `lsprivilege-extract-linux-x86_64` | `01cc17f977ab3c5157143b7d5f514d0a5b44a036483f5eccb1cf7853b937d0dd` |
+| `LSPrivilege-kernel-profiles.zip` | `e3f80deffcb23f714ad85640979676ced68de7a19ab6a231439fd851b0ccf68d` |
+
+两者均与 `LSPosed/LSPrivilege` `pre-release` 的官方 `sha256sum.txt` 逐字节一致（我本地校验）。
+运行方式（**纯离线，仅需固件镜像**，官方文档原话：*No device or root is involved:
+this is exactly the offline path a bootloader locked user takes*）：
+
+```sh
+./lsprivilege-extract-linux-x86_64 <boot.img|Image> --format conf
+```
+
+## 本机 profile（已入库）
+
+`lsprivilege-profile-5.15.149-android13-8.conf`，`release` 与 `uname -r` 完全一致：
+
+```
+route.multicast_waiter  waiter_off=104  buffer_size=264  task_offset=48  lock_offset=56  compact_waiter=1
+offset.init_task        51678080
+offset.init_cred        51014744        # W2: cred 替换 → uid 0
+offset.selinux_enforcing 53752688       # W1: 写 0 → permissive
+offset.security_hook_heads 36292136
+offset.selinux_blob_sizes  36292104
+kernel_phys_load        4294901760 (0xffff0000)
+cred.copy_size=176 caps_offset=48 caps_count=3 caps_value=2199023255551 ref_count=4 (128/136/144/152)
+task_struct: cred=1848 real_cred=1840 pi_lock=2104 pi_waiters=2144 pi_top_task=2160 pi_blocked_on=2168
+             pid=1384 comm=1864 seccomp=2048
+```
+
+与已验证的 HONOR `5.15.180-android13-8` profile 相比，**路由族与全部字段名一致**
+（`buffer_size/task_offset/lock_offset/compact_waiter` 同值），只有符号偏移随内核不同——
+说明这是同一 KMI 家族的正常形态，而不是我拼出来的怪结构。
+
+## 仍未验证（不粉饰）
+
+1. **profile 自身标注 `unverified candidate`**：提取器原话
+   `5.15.149-android13-8 profile is an unverified candidate; the app validates fields before any execution`。
+   即偏移来自静态推导，**未经设备或 QEMU 实跑确认**。
+2. **`missing: struct_slab_cache`**：一个 KernelSnitch 需要的结构尺寸未能推导。
+3. **`pselect` 路由不可用**（`overlap is not a non-negative qword: -2224/-224`），
+   所以只有 multicast 一条路，没有回退（`fallback.to = "none"`）。
+4. **MAC 侧我尚未定论**：`shell` 对 `shm`/`capability` 查为无、对 `system` 只有 `module_request`。
+   但我的查询**只展开源侧 attribute**：若规则写成 `netdomain`/`domain` 之类属性，会漏判。
+   GhostLock 的 futex/mcast 实际是否被 SELinux 拦，**必须在设备上跑一次才知**（同 99491 的教训）。
+5. 上游公开验证记录：HONOR 400（`5.15.180-android13-8`）**5 次冷启成功 2 次**；
+   HONOR 400 Android 17（`5.15.194-…ab15936612`）用另一 loader 也报成功。
+   KMI 家族相同，但**不是我们的 5.15.149**。
+
+## 与 QEMU 的关系（为何这次 QEMU 帮不上）
+
+本会话已证明：**在 QEMU 里加载设备策略不可行**（`/sys/fs/selinux/load` 返回 ENOENT，
+`CONFIG_SECURITY_SELINUX_DISABLE` 未编译），因此无法构造"与真机一致的受限上下文"，
+GhostLock 的 **MAC 可达性**与**竞态成功率**都无法在 QEMU 里给出可信结论。
+QEMU 能给的（内核可引导、BTF 完整、堆尺寸）已经给完，见 `PORT-99491-QEMU-CONCLUSION.md`。
+
+所以本文件的产出是：**一份可直接投喂 LSPrivilege 的本机 profile + 原语存在性判定**，
+剩下的判定必须落到设备上，一次 `--check` 级运行即可（不触发写，就不会 panic）。
