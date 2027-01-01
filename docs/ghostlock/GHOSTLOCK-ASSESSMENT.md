@@ -151,3 +151,38 @@ cd tools/extract_rs && cargo build --release     # 需联网抓 git 依赖 paylo
 
 ⇒ 结论级别：`原语存在 + 几何 profile（源码级复现）+ 官方同 KMI HONOR 已验证记录`；
 **不是** "QEMU 跑通的成功 exploit"。
+
+## QEMU 实跑 loader 的资源结论（本轮实测数据，非推测）
+
+按你的指令推进到"在 QEMU 跑 exploit"，得到的**确定阻塞是磁盘**，不是配置：
+
+| 步骤 | 结果 |
+|---|---|
+| rustup 装 stable | ✅ 1.101.0（apt 只有 1.85，工程要求 `rust-version = 1.97.1`、edition 2024） |
+| `cargo build --release`（提取器） | ✅ 成功，产物已存工作区；**需联网**，`--offline` 因 git 依赖 `payload_extract_rs` 失败 |
+| 与官方 release 二进制输出比对 | ✅ **66/66 字段逐条一致**（原语判定与几何均源码级复现） |
+| `lsprivilege-extract-android-arm64` 在 qemu-user 下 | ❌ `Could not open '/system/bin/linker64'`；vendor ramdisk 788 条目内**无 bionic 组件** |
+| NDK r27c 下载 | ✅ 663987688 B，sha 与官方一致（`android-ndk-r27c-linux.zip`） |
+| NDK 解压 | ❌ **根分区仅剩 572MB**，解压中断 → `bin/*clang++` 不存在 → `make rc=2` |
+| loader 交叉编译 | ⛔ 未开始（上一步已失败） |
+
+⇒ **本沙箱无法完成 exploit 的 aarch64-android 构建**（需 ≥3GB 可写空间 + NDK），
+不是缺命令或缺参数。可复现脚本已备（见下），在 Pi 4B（有空间、原生 aarch64、真 /dev/kvm）可直接跑。
+
+### 在 Pi 4B 上一条路走完（已按本轮实测校正）
+
+```sh
+git clone --depth 1 https://github.com/LSPosed/LSPrivilege && cd LSPrivilege
+# 1) 主机侧提取 profile（需 ≥30s，联网）
+(cd tools/extract_rs && cargo build --release)           # rustup 1.101，不能用 apt 的 1.85
+./tools/extract_rs/target/release/lsprivilege-extract boot.img --format conf    | tee app/src/main/assets/kernel_profiles/5.15.149-android13-8-gc3acd08bd6a7.conf
+# 2) 按模板把 kernel_phys_load / kernel_phys_offset 从 null 改成设备真值：
+#    设备上 `cat /proc/iomem | head`（SM8650 参考：已验证 HONOR 用 0xA8000000）
+# 3) 交叉编译 loader（需 NDK，ANDROID_NDK_HOME 必须显式给出，否则 Makefile 拼出空路径）
+make -C userspace NDK_ROOT=$ANDROID_NDK_HOME -j4
+python3 build.py apk
+```
+
+注意第 3 步的实测坑：`Makefile` 里 `NDK_ROOT ?= $(or $(ANDROID_NDK_HOME),$(ANDROID_NDK_ROOT))`，
+两者都没设时会静默拼出 `/toolchains/llvm/...`（前导斜杠+空目录），报
+`No such file or directory` 而不是"未找到 NDK"——我就是被这个误导了一次。
