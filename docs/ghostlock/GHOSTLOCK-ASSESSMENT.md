@@ -256,3 +256,39 @@ cp /proc/iomem "$DEBUG_DIR/iomem.txt"
    见上文 Makefile 坑），或直接改用 `liblsprivilege.so` + bionic sysroot；
 3. 用我们已生成的 profile 填 `kernel_phys_load`（来源 = 设备 `/proc/iomem`），
    再跑 `--check` 级流程（不触发写就不 panic）。
+
+## Q20：在 QEMU 里实测 GhostLock 的原语需求（2027-01-01，详见 `docs/qemu-results/Q20-RESULT.md`）
+
+**正面回答你的问题：GhostLock 确实不需要我们之前被卡住的那些东西。**
+在设备真策略 + `enforce=1` 的 guest 内实测：
+
+| 项 | 结果 |
+|---|---|
+| `futex(FUTEX_LOCK_PI)` | **OK**（`futex` 无 SELinux object class）|
+| `pselect(...)` | **OK**（无 MAC 检查）|
+| `socket(AF_UNIX,SOCK_STREAM)` | **OK** |
+| `bpf` / `tracefs` / `/sys/fs/selinux/load` / 设备节点 | **均不需要** |
+| `prctl(PR_SET_DUMPABLE)` | **OK** |
+
+测试台可信度：`mount selinuxfs -> OK` → `security_load_policy(1588617) -> errno=0` →
+`write(enforce,"1") -> 1` → 读回 `1`；guest 内 **7 条真 AVC**（`permissive=0`）。
+
+### 但 Q20 同时给出两个坏消息（比 99491 的 bpf 问题更靠前）
+
+1. **`FUTEX_CMP_REQUEUE_PI` 与 `FUTEX_WAIT_REQUEUE_PI` 全部 `ENOSYS(38)`** ——
+   这两个 op 正是 CVE-2026-43499 的竞态本体（owner `wait_requeue_pi` + requeue 竞争）。
+   已做判别力对照：无效 op(255) 同为 ENOSYS，而 `LOCK_PI|PRIVATE`(op=129) 返回 OK，
+   另有 4 种不同传参形态（含上游 `threads.cpp:188` 的 `(void*)1` 形态与 5 参形态）结果一致
+   ⇒ **不是我的调用形态问题，PI 代码也确实在内核里**。
+   与 `CONFIG_FUTEX_PI=y`（`docs/qemu-results/NDL-W00-config.txt:246`）矛盾，
+   **我没有为它编一个成因**，留作下一步反汇编 `sys_futex` 分派表。
+2. **我此前静态结论存在方法盲点**：手上 5 个 `.cil` dump 里 `type_transition` **出现 0 次**
+   ⇒ 不含域转换规则。所以"`shell` 具备完整 `udp_socket`/`tcp_socket`，socket 层无阻断"
+   只覆盖 allow 层。本 guest 恰恰实测 `kernel` 域 `socket(AF_INET,SOCK_DGRAM/SOCK_STREAM)`
+   **都是 EACCES**，四条 `setcon(shell/init/adbd/dumpstate)` 全被 `denied { setcurrent }`。
+
+### Q20 覆盖范围（不要过度解读）
+
+只拿到 `u:r:kernel:s0` 一格——本 guest 的 PID1 没有 init 的 domain_trans，停在 kernel 域，
+且无法换域。**`shell` 域那一格仍缺**，需真机跑 `docs/qemu-kit/harness/t20.c` 的等价二进制，
+或在 guest 内先取得 shell 上下文。
