@@ -107,3 +107,32 @@ adb shell 'grep -c . /proc/kallsyms; grep -E "android_vh_do_futex|vh_futex" /pro
 拿到 1 与 4，我就能：把 `remove_waiter` 定到真实地址、核对 `pi_lock`、
 按 issue 的方法算出**本内核**的 `waiter_off`，并给出带 `execution{}` 段与
 `rt_sigreturn` 传输的完整 profile。
+
+## 与本设备 sepolicy 的交叉结论（本轮实测，`tools/cil_query.py` 展开 `typeattributeset`）
+
+这些数字解释了"为什么我们走到今天这步"，也框定了接下来能走的路：
+
+| 事实 | 测量值 | 后果 |
+|---|---|---|
+| `shell` 的 `capability` / `capability2` | **完全为空（0 条规则）** | 公开 DirtyFrag/xfrm PoC **无法在 `shell` 直接跑**：`NETLINK_XFRM` 要 `CAP_NET_ADMIN` |
+| `shell` → `netlink_xfrm_socket` | 缺 `create/bind/connect/read/write/nlmsg_read/nlmsg_write` | 同上；这与你当年必须改走 **Android `IpSecManager`**（由 `netd` 装 SA）完全吻合（`docs/kernel-images-analysis.md:97`） |
+| 同时具备 `xfrm:create` + `cap2:net_admin` 的域 | `dumpstate`,`netd`,`netutils_wrapper`,`network_stack`,`system_server`,`vendor_netmgrd` | 页缓存写若要"就地重放"，落点只能是这些域；但借域需要 `entrypoint`，见下行 |
+| `kernel:security { setenforce, load_policy, setstat }` | **0 条** | 借域去写 `/sys/fs/selinux/enforce` 或重载策略：**策略层死路**（与 `LOADPOLICY.md` 一致） |
+| `dumpstate` → `capability` | `net_admin, net_raw, sys_ptrace, dac_override, dac_read_search, fowner, fsetid, kill, chown, setuid/setgid/setpcap, sys_resource` | 若能落到 `dumpstate`，`xfrm` 只差 `nlmsg_write` 一项 |
+| `bpf` / `bpffs` 授权 | **0 个域** | 上游 143204 的 bpf 喷法变体出局（PR #8 关闭依据，与本结论同向） |
+| `shell` → `debugfs_tracing:file` | `open/read/write/append/ioctl/map/watch` | tracefs 侧有可观测面（perf `-1` 之外另一条读头寸） |
+| `shell` → `kernel` | 无任何授权（`0` 域命中 `kernel:security setenforce` 等） | 拿不到 `setsecurity` 类能力 |
+| `shell` → `debugfs_kprobes` / `debugfs_kcov` / `proc_mem` | **0 个域** | kcov 反射读、`/proc/self/mem` 直读内核这类"零竞态观察"在本策略不可用 |
+
+⇒ 直接推论：**我们的观察头寸只能来自"页缓存写之后"或"tracefs/perf"**，
+不能来自 kcov / kprobe 节点 / bpf。这也说明 #444 的传输选择
+（`rt_sigreturn`，纯用户态信号路径）对本设备格外有价值——它不需要任何被禁的能力。
+
+## 与 `select_stack` 的关系（#444 表格里的 panic 行）
+
+#444 的路由结果表：`select_stack` 在 `waiter_shift = 0/1/2/5` 时 **kernel panic**，
+`3/4/6` 时"无写"。我们的提取器**没有**输出 `pselect` 路由（`fallback.to = "none"`），
+而 `waiter_off=104` 这个值落在他们"不可能"的那类里。
+
+需要本机数据才能定：真 `pselect(n>0, ...)` 的 nfds 位图拷贝深度是否也能给出
+`0xb0` 量级的偏移 —— 这是我在 guest 里能做但**当前缺交叉工具链**（沙箱反复清 `/usr`）的一项。
