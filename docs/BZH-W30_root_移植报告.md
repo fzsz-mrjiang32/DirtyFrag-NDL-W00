@@ -101,7 +101,7 @@ zig cc -target aarch64-linux-musl -static -O2 -o libdfroot.so exp_bzh.c   # 需 
 ### 3.1 为什么不用 `setenforce`
 
 `CONFIG_SECURITY_SELINUX_DEVELOP` 未开 → 写 `/sys/fs/selinux/enforce` 返回 EINVAL；策略里也没有给 shell 的 setenforce / load_policy 规则。
-（对照本仓库 PR #1：NDL-W00 的 **init 域**有 `kernel:security { setenforce setstat load_policy }`，那是另一条路；本机 v11 探针也实测过 init 域 `open("/sys/fs/selinux/load", O_WRONLY)` 成功，只是没有实写。）
+（⚠️ **此处原来的说法已在 2027-01-03 撤回**：按 `typeattributeset` 展开重扫 NDL-W00 的 5 个 CIL 后，`kernel:security` 上 `setenforce / setstat / load_policy` **任何域都是 0 条**（`init` 只有 `compute_av/compute_create`，`shell` 只有 `check_context/compute_av`，`adbd` 只有 `read_policy`）⇒ NDL-W00 **没有**"从 init 域载入改过的策略"这条路，`open("/sys/fs/selinux/load")` 能打开也不等于有授权。详见 `docs/ghostlock/PERM-PORT-NDL-W00.md` §6。）
 
 ### 3.2 原理
 
