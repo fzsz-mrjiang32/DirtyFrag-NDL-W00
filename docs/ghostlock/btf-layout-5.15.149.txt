@@ -1,0 +1,700 @@
+== selinux_state ==
+struct selinux_state size=0xb8 tid=18900
+    +0x000 enforcing                      : bool
+    +0x001 checkreqprot                   : bool
+    +0x002 initialized                    : bool
+    +0x003 policycap                      : bool[8]
+    +0x00b android_netlink_route          : bool
+    +0x00c android_netlink_getneigh       : bool
+    +0x010 status_page                    : struct page *
+    +0x018 status_lock                    : struct mutex
+    +0x060 avc                            : struct selinux_avc *
+    +0x068 policy                         : struct selinux_policy *
+    +0x070 policy_mutex                   : struct mutex
+########## cred
+== cred ==
+struct cred size=0xb0 tid=454
+    +0x000 usage                          : atomic_t
+    +0x004 uid                            : kuid_t
+    +0x008 gid                            : kgid_t
+    +0x00c suid                           : kuid_t
+    +0x010 sgid                           : kgid_t
+    +0x014 euid                           : kuid_t
+    +0x018 egid                           : kgid_t
+    +0x01c fsuid                          : kuid_t
+    +0x020 fsgid                          : kgid_t
+    +0x024 securebits                     : unsigned int
+    +0x028 cap_inheritable                : kernel_cap_t
+    +0x030 cap_permitted                  : kernel_cap_t
+    +0x038 cap_effective                  : kernel_cap_t
+    +0x040 cap_bset                       : kernel_cap_t
+    +0x048 cap_ambient                    : kernel_cap_t
+    +0x050 jit_keyring                    : unsigned char
+    +0x058 session_keyring                : struct key *
+    +0x060 process_keyring                : struct key *
+    +0x068 thread_keyring                 : struct key *
+    +0x070 request_key_auth               : struct key *
+    +0x078 security                       : void *
+    +0x080 user                           : struct user_struct *
+    +0x088 user_ns                        : struct user_namespace *
+    +0x090 ucounts                        : struct ucounts *
+    +0x098 group_info                     : struct group_info *
+    (anon)                         : union (anon) size=0x10
+      +0x000 non_rcu                        : int
+      +0x000 rcu                            : struct callback_head
+########## task_struct
+== task_struct ==
+struct task_struct size=0x11c0 tid=385
+    +0x000 thread_info                    : struct thread_info
+    +0x028 __state                        : unsigned int
+    +0x030 stack                          : void *
+    +0x038 usage                          : refcount_t
+    +0x03c flags                          : unsigned int
+    +0x040 ptrace                         : unsigned int
+    +0x044 need_next_recovery             : bool
+    +0x048 on_cpu                         : int
+    +0x050 wake_entry                     : struct __call_single_node
+    +0x060 cpu                            : unsigned int
+    +0x064 wakee_flips                    : unsigned int
+    +0x068 wakee_flip_decay_ts            : unsigned long
+    +0x070 last_wakee                     : struct task_struct *
+    +0x078 recent_used_cpu                : int
+    +0x07c wake_cpu                       : int
+    +0x080 on_rq                          : int
+    +0x084 prio                           : int
+    +0x088 static_prio                    : int
+    +0x08c normal_prio                    : int
+    +0x090 rt_priority                    : unsigned int
+    +0x098 sched_class                    : struct sched_class *
+    +0x0c0 se                             : struct sched_entity
+    +0x280 rt                             : struct sched_rt_entity
+    +0x2b0 dl                             : struct sched_dl_entity
+    +0x390 sched_task_group               : struct task_group *
+    +0x398 uclamp_req                     : struct uclamp_se[2]
+    +0x3a0 uclamp                         : struct uclamp_se[2]
+    +0x3a8 preempt_notifiers              : struct hlist_head
+    +0x3b0 policy                         : unsigned int
+    +0x3b4 nr_cpus_allowed                : int
+    +0x3b8 cpus_ptr                       : cpumask_t *
+    +0x3c0 user_cpus_ptr                  : cpumask_t *
+    +0x3c8 cpus_mask                      : cpumask_t
+    +0x3d0 migration_pending              : void *
+    +0x3d8 migration_disabled             : unsigned short
+    +0x3da migration_flags                : unsigned short
+    +0x3dc rcu_read_lock_nesting          : int
+    +0x3e0 rcu_read_unlock_special        : union rcu_special
+    +0x3e8 rcu_node_entry                 : struct list_head
+    +0x3f8 rcu_blocked_node               : struct rcu_node *
+    +0x400 rcu_tasks_nvcsw                : unsigned long
+    +0x408 rcu_tasks_holdout              : u8
+    +0x409 rcu_tasks_idx                  : u8
+    +0x40c rcu_tasks_idle_cpu             : int
+    +0x410 rcu_tasks_holdout_list         : struct list_head
+    +0x420 trc_reader_nesting             : int
+    +0x424 trc_ipi_to_cpu                 : int
+    +0x428 trc_reader_special             : union rcu_special
+    +0x42c trc_reader_checked             : bool
+    +0x430 trc_holdout_list               : struct list_head
+    +0x440 sched_info                     : struct sched_info
+    +0x460 tasks                          : struct list_head
+    +0x470 pushable_tasks                 : struct plist_node
+    +0x498 pushable_dl_tasks              : struct rb_node
+    +0x4b0 mm                             : struct mm_struct *
+    +0x4b8 active_mm                      : struct mm_struct *
+    +0x4c0 vmacache                       : struct vmacache
+    +0x4e8 rss_stat                       : struct task_rss_stat
+    +0x4fc exit_state                     : int
+    +0x500 exit_code                      : int
+    +0x504 exit_signal                    : int
+    +0x508 pdeath_signal                  : int
+    +0x510 jobctl                         : unsigned long
+    +0x518 personality                    : unsigned int
+    +0x51c sched_reset_on_fork            : unsigned int bits=1
+    +0x51c sched_contributes_to_load      : unsigned int bits=1
+    +0x51c sched_migrated                 : unsigned int bits=1
+    +0x51c sched_psi_wake_requeue         : unsigned int bits=1
+    +0x520 sched_remote_wakeup            : unsigned int bits=1
+    +0x520 in_execve                      : unsigned int bits=1
+    +0x520 in_iowait                      : unsigned int bits=1
+    +0x520 in_user_fault                  : unsigned int bits=1
+    +0x520 in_lru_fault                   : unsigned int bits=1
+    +0x520 no_cgroup_migration            : unsigned int bits=1
+    +0x520 frozen                         : unsigned int bits=1
+    +0x520 use_memdelay                   : unsigned int bits=1
+    +0x521 in_memstall                    : unsigned int bits=1
+    +0x521 in_eventfd_signal              : unsigned int bits=1
+    +0x528 atomic_flags                   : unsigned long
+    +0x530 restart_block                  : struct restart_block
+    +0x568 pid                            : pid_t
+    +0x56c tgid                           : pid_t
+    +0x570 stack_canary                   : unsigned long
+    +0x578 real_parent                    : struct task_struct *
+    +0x580 parent                         : struct task_struct *
+    +0x588 children                       : struct list_head
+    +0x598 sibling                        : struct list_head
+    +0x5a8 group_leader                   : struct task_struct *
+    +0x5b0 ptraced                        : struct list_head
+    +0x5c0 ptrace_entry                   : struct list_head
+    +0x5d0 thread_pid                     : struct pid *
+    +0x5d8 pid_links                      : struct hlist_node[4]
+    +0x618 thread_group                   : struct list_head
+    +0x628 thread_node                    : struct list_head
+    +0x638 vfork_done                     : struct completion *
+    +0x640 set_child_tid                  : int *
+    +0x648 clear_child_tid                : int *
+    +0x650 pf_io_worker                   : void *
+    +0x658 utime                          : u64
+    +0x660 stime                          : u64
+    +0x668 gtime                          : u64
+    +0x670 time_in_state                  : u64 *
+    +0x678 max_state                      : unsigned int
+    +0x680 prev_cputime                   : struct prev_cputime
+    +0x6a8 nvcsw                          : unsigned long
+    +0x6b0 nivcsw                         : unsigned long
+    +0x6b8 start_time                     : u64
+    +0x6c0 start_boottime                 : u64
+    +0x6c8 min_flt                        : unsigned long
+    +0x6d0 maj_flt                        : unsigned long
+    +0x6d8 posix_cputimers                : struct posix_cputimers
+    +0x728 ptracer_cred                   : struct cred *
+    +0x730 real_cred                      : struct cred *
+    +0x738 cred                           : struct cred *
+    +0x740 cached_requested_key           : struct key *
+    +0x748 comm                           : char[16]
+    +0x758 nameidata                      : struct nameidata *
+    +0x760 last_switch_count              : unsigned long
+    +0x768 last_switch_time               : unsigned long
+    +0x770 fs                             : struct fs_struct *
+    +0x778 files                          : struct files_struct *
+    +0x780 io_uring                       : struct io_uring_task *
+    +0x788 nsproxy                        : struct nsproxy *
+    +0x790 signal                         : struct signal_struct *
+    +0x798 sighand                        : struct sighand_struct *
+    +0x7a0 blocked                        : sigset_t
+    +0x7a8 real_blocked                   : sigset_t
+    +0x7b0 saved_sigmask                  : sigset_t
+    +0x7b8 pending                        : struct sigpending
+    +0x7d0 sas_ss_sp                      : unsigned long
+    +0x7d8 sas_ss_size                    : size_t
+    +0x7e0 sas_ss_flags                   : unsigned int
+    +0x7e8 task_works                     : struct callback_head *
+    +0x7f0 audit_context                  : struct audit_context *
+    +0x7f8 loginuid                       : kuid_t
+    +0x7fc sessionid                      : unsigned int
+    +0x800 seccomp                        : struct seccomp
+    +0x810 syscall_dispatch               : struct syscall_user_dispatch
+    +0x810 parent_exec_id                 : u64
+    +0x818 self_exec_id                   : u64
+    +0x820 alloc_lock                     : spinlock_t
+    +0x838 pi_lock                        : raw_spinlock_t
+    +0x850 wake_q                         : struct wake_q_node
+    +0x858 wake_q_count                   : int
+    +0x860 pi_waiters                     : struct rb_root_cached
+    +0x870 pi_top_task                    : struct task_struct *
+    +0x878 pi_blocked_on                  : struct rt_mutex_waiter *
+    +0x880 journal_info                   : void *
+    +0x888 bio_list                       : struct bio_list *
+    +0x890 plug                           : struct blk_plug *
+    +0x898 wb_stat                        : struct blk_throtl_wb_stat
+    +0x8a0 reclaim_state                  : struct reclaim_state *
+    +0x8a8 backing_dev_info               : struct backing_dev_info *
+    +0x8b0 io_context                     : struct io_context *
+    +0x8b8 capture_control                : struct capture_control *
+    +0x8c0 ptrace_message                 : unsigned long
+    +0x8c8 last_siginfo                   : kernel_siginfo_t *
+    +0x8d0 ioac                           : struct task_io_accounting
+    +0x910 psi_flags                      : unsigned int
+    +0x918 acct_rss_mem1                  : u64
+    +0x920 acct_vm_mem1                   : u64
+    +0x928 acct_timexpd                   : u64
+    +0x930 mems_allowed                   : nodemask_t
+    +0x938 mems_allowed_seq               : seqcount_spinlock_t
+    +0x93c cpuset_mem_spread_rotor        : int
+    +0x940 cpuset_slab_spread_rotor       : int
+    +0x948 cgroups                        : struct css_set *
+    +0x950 cg_list                        : struct list_head
+    +0x960 robust_list                    : struct robust_list_head *
+    +0x968 compat_robust_list             : struct compat_robust_list_head *
+    +0x970 pi_state_list                  : struct list_head
+    +0x980 pi_state_cache                 : struct futex_pi_state *
+    +0x988 futex_exit_mutex               : struct mutex
+    +0x9d0 futex_state                    : unsigned int
+    +0x9d8 perf_event_ctxp                : struct perf_event_context *[2]
+    +0x9e8 perf_event_mutex               : struct mutex
+    +0xa30 perf_event_list                : struct list_head
+    +0xa40 tlb_ubc                        : struct tlbflush_unmap_batch
+    (anon)                         : union (anon) size=0x10
+      +0x000 rcu_users                      : refcount_t
+      +0x000 rcu                            : struct callback_head
+    +0xa50 splice_pipe                    : struct pipe_inode_info *
+    +0xa58 task_frag                      : struct page_frag
+    +0xa68 delays                         : struct task_delay_info *
+    +0xa70 nr_dirtied                     : int
+    +0xa74 nr_dirtied_pause               : int
+    +0xa78 dirty_paused_when              : unsigned long
+    +0xa80 timer_slack_ns                 : u64
+    +0xa88 default_timer_slack_ns         : u64
+    +0xa90 kunit_test                     : struct kunit *
+    +0xa98 trace                          : unsigned long
+    +0xaa0 trace_recursion                : unsigned long
+    +0xaa8 memcg_in_oom                   : struct mem_cgroup *
+    +0xab0 memcg_oom_gfp_mask             : gfp_t
+    +0xab4 memcg_oom_order                : int
+    +0xab8 memcg_nr_pages_over_high       : unsigned int
+    +0xac0 active_memcg                   : struct mem_cgroup *
+    +0xac8 throttle_queue                 : struct request_queue *
+    +0xad0 utask                          : struct uprobe_task *
+    +0xad8 kmap_ctrl                      : struct kmap_ctrl
+    +0xad8 pagefault_disabled             : int
+    +0xae0 oom_reaper_list                : struct task_struct *
+    +0xae8 oom_reaper_timer               : struct timer_list
+    +0xb10 stack_vm_area                  : struct vm_struct *
+    +0xb18 stack_refcount                 : refcount_t
+    +0xb20 security                       : void *
+    +0xb28 bpf_storage                    : struct bpf_local_storage *
+    +0xb30 bpf_ctx                        : struct bpf_run_ctx *
+    +0xb38 android_vendor_data1           : u64[64]
+    +0xd38 android_oem_data1              : u64[6]
+    +0xd68 kretprobe_instances            : struct llist_head
+    +0xd70 thread                         : struct thread_struct
+########## sk_buff
+== sk_buff ==
+struct sk_buff size=0xe8 tid=2731
+    (anon)                         : union (anon) size=0x18
+                                     : (anon) (size 0x18)
+      +0x000 rbnode                         : struct rb_node
+      +0x000 list                           : struct list_head
+    (anon)                         : union (anon) size=0x8
+      +0x000 sk                             : struct sock *
+      +0x000 ip_defrag_offset               : int
+    (anon)                         : union (anon) size=0x8
+      +0x000 tstamp                         : ktime_t
+      +0x000 skb_mstamp_ns                  : u64
+    +0x028 cb                             : char[48]
+    (anon)                         : union (anon) size=0x10
+                                     : (anon) (size 0x10)
+      +0x000 tcp_tsorted_anchor             : struct list_head
+      +0x000 _sk_redir                      : unsigned long
+    +0x068 _nfct                          : unsigned long
+    +0x070 len                            : unsigned int
+    +0x074 data_len                       : unsigned int
+    +0x078 mac_len                        : __u16
+    +0x07a hdr_len                        : __u16
+    +0x07c queue_mapping                  : __u16
+    +0x07e __cloned_offset                : __u8[0]
+    +0x07e cloned                         : __u8 bits=1
+    +0x07e nohdr                          : __u8 bits=1
+    +0x07e fclone                         : __u8 bits=2
+    +0x07e peeked                         : __u8 bits=1
+    +0x07e head_frag                      : __u8 bits=1
+    +0x07e pfmemalloc                     : __u8 bits=1
+    +0x07e pp_recycle                     : __u8 bits=1
+    +0x07f active_extensions              : __u8
+    +0x080 headers_start                  : __u32[0]
+    +0x080 __pkt_type_offset              : __u8[0]
+    +0x080 pkt_type                       : __u8 bits=3
+    +0x080 ignore_df                      : __u8 bits=1
+    +0x080 nf_trace                       : __u8 bits=1
+    +0x080 ip_summed                      : __u8 bits=2
+    +0x080 ooo_okay                       : __u8 bits=1
+    +0x081 l4_hash                        : __u8 bits=1
+    +0x081 sw_hash                        : __u8 bits=1
+    +0x081 wifi_acked_valid               : __u8 bits=1
+    +0x081 wifi_acked                     : __u8 bits=1
+    +0x081 no_fcs                         : __u8 bits=1
+    +0x081 encapsulation                  : __u8 bits=1
+    +0x081 encap_hdr_csum                 : __u8 bits=1
+    +0x081 csum_valid                     : __u8 bits=1
+    +0x082 __pkt_vlan_present_offset      : __u8[0]
+    +0x082 vlan_present                   : __u8 bits=1
+    +0x082 csum_complete_sw               : __u8 bits=1
+    +0x082 csum_level                     : __u8 bits=2
+    +0x082 csum_not_inet                  : __u8 bits=1
+    +0x082 dst_pending_confirm            : __u8 bits=1
+    +0x082 ndisc_nodetype                 : __u8 bits=2
+    +0x083 ipvs_property                  : __u8 bits=1
+    +0x083 inner_protocol_type            : __u8 bits=1
+    +0x083 remcsum_offload                : __u8 bits=1
+    +0x083 tc_skip_classify               : __u8 bits=1
+    +0x083 tc_at_ingress                  : __u8 bits=1
+    +0x083 redirected                     : __u8 bits=1
+    +0x083 from_ingress                   : __u8 bits=1
+    +0x083 slow_gro                       : __u8 bits=1
+    +0x084 tc_index                       : __u16
+    (anon)                         : union (anon) size=0x4
+      +0x000 csum                           : __wsum
+                                     : (anon) (size 0x4)
+    +0x08c priority                       : __u32
+    +0x090 skb_iif                        : int
+    +0x094 hash                           : __u32
+    +0x098 vlan_proto                     : __be16
+    +0x09a vlan_tci                       : __u16
+    (anon)                         : union (anon) size=0x4
+      +0x000 napi_id                        : unsigned int
+      +0x000 sender_cpu                     : unsigned int
+    +0x0a0 secmark                        : __u32
+    (anon)                         : union (anon) size=0x4
+      +0x000 mark                           : __u32
+      +0x000 reserved_tailroom              : __u32
+    (anon)                         : union (anon) size=0x2
+      +0x000 inner_protocol                 : __be16
+      +0x000 inner_ipproto                  : __u8
+    +0x0aa inner_transport_header         : __u16
+    +0x0ac inner_network_header           : __u16
+    +0x0ae inner_mac_header               : __u16
+    +0x0b0 protocol                       : __be16
+    +0x0b2 transport_header               : __u16
+    +0x0b4 network_header                 : __u16
+    +0x0b6 mac_header                     : __u16
+    +0x0b8 headers_end                    : __u32[0]
+    (anon)                         : union (anon) size=0x8
+                                     : (anon) (size 0x8)
+                                     : (anon) (size 0x8)
+                                     : (anon) (size 0x0)
+    +0x0c0 tail                           : sk_buff_data_t
+    +0x0c4 end                            : sk_buff_data_t
+    +0x0c8 head                           : unsigned char *
+    +0x0d0 data                           : unsigned char *
+    +0x0d8 truesize                       : unsigned int
+    +0x0dc users                          : refcount_t
+    +0x0e0 extensions                     : struct skb_ext *
+########## sock
+== sock ==
+struct sock size=0x3a8 tid=3359
+    +0x000 __sk_common                    : struct sock_common
+    +0x088 sk_lock                        : socket_lock_t
+    +0x0d0 sk_drops                       : atomic_t
+    +0x0d4 sk_rcvlowat                    : int
+    +0x0d8 sk_error_queue                 : struct sk_buff_head
+    +0x108 sk_rx_skb_cache                : struct sk_buff *
+    +0x110 sk_receive_queue               : struct sk_buff_head
+    +0x140 sk_backlog                     : struct
+    +0x158 sk_forward_alloc               : int
+    +0x15c sk_ll_usec                     : unsigned int
+    +0x160 sk_napi_id                     : unsigned int
+    +0x164 sk_rcvbuf                      : int
+    +0x168 sk_filter                      : struct sk_filter *
+    (anon)                         : union (anon) size=0x8
+      +0x000 sk_wq                          : struct socket_wq *
+      +0x000 sk_wq_raw                      : struct socket_wq *
+    +0x178 sk_policy                      : struct xfrm_policy *[2]
+    +0x188 sk_rx_dst                      : struct dst_entry *
+    +0x190 sk_rx_dst_ifindex              : int
+    +0x194 sk_rx_dst_cookie               : u32
+    +0x198 sk_dst_cache                   : struct dst_entry *
+    +0x1a0 sk_omem_alloc                  : atomic_t
+    +0x1a4 sk_sndbuf                      : int
+    +0x1a8 sk_wmem_queued                 : int
+    +0x1ac sk_wmem_alloc                  : refcount_t
+    +0x1b0 sk_tsq_flags                   : unsigned long
+    (anon)                         : union (anon) size=0x8
+      +0x000 sk_send_head                   : struct sk_buff *
+      +0x000 tcp_rtx_queue                  : struct rb_root
+    +0x1c0 sk_tx_skb_cache                : struct sk_buff *
+    +0x1c8 sk_write_queue                 : struct sk_buff_head
+    +0x1f8 sk_peek_off                    : __s32
+    +0x1fc sk_write_pending               : int
+    +0x200 sk_dst_pending_confirm         : __u32
+    +0x204 sk_pacing_status               : u32
+    +0x208 sk_sndtimeo                    : long
+    +0x210 sk_timer                       : struct timer_list
+    +0x238 sk_priority                    : __u32
+    +0x23c sk_mark                        : __u32
+    +0x240 sk_pacing_rate                 : unsigned long
+    +0x248 sk_max_pacing_rate             : unsigned long
+    +0x250 sk_frag                        : struct page_frag
+    +0x260 sk_route_caps                  : netdev_features_t
+    +0x268 sk_route_nocaps                : netdev_features_t
+    +0x270 sk_route_forced_caps           : netdev_features_t
+    +0x278 sk_gso_type                    : int
+    +0x27c sk_gso_max_size                : unsigned int
+    +0x280 sk_allocation                  : gfp_t
+    +0x284 sk_txhash                      : __u32
+    +0x288 sk_padding                     : u8 bits=1
+    +0x288 sk_kern_sock                   : u8 bits=1
+    +0x288 sk_no_check_tx                 : u8 bits=1
+    +0x288 sk_no_check_rx                 : u8 bits=1
+    +0x288 sk_userlocks                   : u8 bits=4
+    +0x289 sk_pacing_shift                : u8
+    +0x28a sk_type                        : u16
+    +0x28c sk_protocol                    : u16
+    +0x28e sk_gso_max_segs                : u16
+    +0x290 sk_lingertime                  : unsigned long
+    +0x298 sk_prot_creator                : struct proto *
+    +0x2a0 sk_callback_lock               : rwlock_t
+    +0x2b8 sk_err                         : int
+    +0x2bc sk_err_soft                    : int
+    +0x2c0 sk_ack_backlog                 : u32
+    +0x2c4 sk_max_ack_backlog             : u32
+    +0x2c8 sk_uid                         : kuid_t
+    +0x2cc sk_prefer_busy_poll            : u8
+    +0x2ce sk_busy_poll_budget            : u16
+    +0x2d0 sk_peer_lock                   : spinlock_t
+    +0x2e8 sk_peer_pid                    : struct pid *
+    +0x2f0 sk_peer_cred                   : struct cred *
+    +0x2f8 sk_rcvtimeo                    : long
+    +0x300 sk_stamp                       : ktime_t
+    +0x308 sk_tsflags                     : u16
+    +0x30c sk_bind_phc                    : int
+    +0x310 sk_shutdown                    : u8
+    +0x314 sk_tskey                       : atomic_t
+    +0x318 sk_zckey                       : atomic_t
+    +0x31c sk_clockid                     : u8
+    +0x31d sk_txtime_deadline_mode        : u8 bits=1
+    +0x31d sk_txtime_report_errors        : u8 bits=1
+    +0x31d sk_txtime_unused               : u8 bits=6
+    +0x320 sk_socket                      : struct socket *
+    +0x328 sk_user_data                   : void *
+    +0x330 sk_security                    : void *
+    +0x338 sk_cgrp_data                   : struct sock_cgroup_data
+    +0x348 sk_memcg                       : struct mem_cgroup *
+    +0x350 sk_state_change                : void (struct sock *) *
+    +0x358 sk_data_ready                  : void (struct sock *) *
+    +0x360 sk_write_space                 : void (struct sock *) *
+    +0x368 sk_error_report                : void (struct sock *) *
+    +0x370 sk_backlog_rcv                 : int (struct sock *, struct sk_buff *) *
+    +0x378 sk_destruct                    : void (struct sock *) *
+    +0x380 sk_reuseport_cb                : struct sock_reuseport *
+    +0x388 sk_bpf_storage                 : struct bpf_local_storage *
+    +0x390 sk_rcu                         : struct callback_head
+    +0x3a0 sk_pid                         : pid_t
+########## tcp_sock
+== tcp_sock ==
+struct tcp_sock size=0x958 tid=39198
+    +0x000 inet_conn                      : struct inet_connection_sock
+    +0x630 tcp_header_len                 : u16
+    +0x632 gso_segs                       : u16
+    +0x634 pred_flags                     : __be32
+    +0x638 bytes_received                 : u64
+    +0x640 segs_in                        : u32
+    +0x644 data_segs_in                   : u32
+    +0x648 rcv_nxt                        : u32
+    +0x64c copied_seq                     : u32
+    +0x650 rcv_wup                        : u32
+    +0x654 snd_nxt                        : u32
+    +0x658 segs_out                       : u32
+    +0x65c data_segs_out                  : u32
+    +0x660 bytes_sent                     : u64
+    +0x668 bytes_acked                    : u64
+    +0x670 dsack_dups                     : u32
+    +0x674 snd_una                        : u32
+    +0x678 snd_sml                        : u32
+    +0x67c rcv_tstamp                     : u32
+    +0x680 lsndtime                       : u32
+    +0x684 last_oow_ack_time              : u32
+    +0x688 compressed_ack_rcv_nxt         : u32
+    +0x68c tsoffset                       : u32
+    +0x690 tsq_node                       : struct list_head
+    +0x6a0 tsorted_sent_queue             : struct list_head
+    +0x6b0 snd_wl1                        : u32
+    +0x6b4 snd_wnd                        : u32
+    +0x6b8 max_window                     : u32
+    +0x6bc mss_cache                      : u32
+    +0x6c0 window_clamp                   : u32
+    +0x6c4 rcv_ssthresh                   : u32
+    +0x6c8 rack                           : struct tcp_rack
+    +0x6e0 advmss                         : u16
+    +0x6e2 compressed_ack                 : u8
+    +0x6e3 dup_ack_counter                : u8 bits=2
+    +0x6e3 tlp_retrans                    : u8 bits=1
+    +0x6e3 unused                         : u8 bits=5
+    +0x6e4 chrono_start                   : u32
+    +0x6e8 chrono_stat                    : u32[3]
+    +0x6f4 chrono_type                    : u8 bits=2
+    +0x6f4 rate_app_limited               : u8 bits=1
+    +0x6f4 fastopen_connect               : u8 bits=1
+    +0x6f4 fastopen_no_cookie             : u8 bits=1
+    +0x6f4 is_sack_reneg                  : u8 bits=1
+    +0x6f4 fastopen_client_fail           : u8 bits=2
+    +0x6f5 nonagle                        : u8 bits=4
+    +0x6f5 thin_lto                       : u8 bits=1
+    +0x6f5 recvmsg_inq                    : u8 bits=1
+    +0x6f5 repair                         : u8 bits=1
+    +0x6f5 frto                           : u8 bits=1
+    +0x6f6 repair_queue                   : u8
+    +0x6f7 save_syn                       : u8 bits=2
+    +0x6f7 syn_data                       : u8 bits=1
+    +0x6f7 syn_fastopen                   : u8 bits=1
+    +0x6f7 syn_fastopen_exp               : u8 bits=1
+    +0x6f7 syn_fastopen_ch                : u8 bits=1
+    +0x6f7 syn_data_acked                 : u8 bits=1
+    +0x6f7 is_cwnd_limited                : u8 bits=1
+    +0x6f8 tlp_high_seq                   : u32
+    +0x6fc tcp_tx_delay                   : u32
+    +0x700 tcp_wstamp_ns                  : u64
+    +0x708 tcp_clock_cache                : u64
+    +0x710 tcp_mstamp                     : u64
+    +0x718 srtt_us                        : u32
+    +0x71c mdev_us                        : u32
+    +0x720 mdev_max_us                    : u32
+    +0x724 rttvar_us                      : u32
+    +0x728 rtt_seq                        : u32
+    +0x72c rtt_min                        : struct minmax
+    +0x744 packets_out                    : u32
+    +0x748 retrans_out                    : u32
+    +0x74c max_packets_out                : u32
+    +0x750 max_packets_seq                : u32
+    +0x754 urg_data                       : u16
+    +0x756 ecn_flags                      : u8
+    +0x757 keepalive_probes               : u8
+    +0x758 reordering                     : u32
+    +0x75c reord_seen                     : u32
+    +0x760 snd_up                         : u32
+    +0x764 rx_opt                         : struct tcp_options_received
+    +0x77c snd_ssthresh                   : u32
+    +0x780 snd_cwnd                       : u32
+    +0x784 snd_cwnd_cnt                   : u32
+    +0x788 snd_cwnd_clamp                 : u32
+    +0x78c snd_cwnd_used                  : u32
+    +0x790 snd_cwnd_stamp                 : u32
+    +0x794 prior_cwnd                     : u32
+    +0x798 prr_delivered                  : u32
+    +0x79c prr_out                        : u32
+    +0x7a0 delivered                      : u32
+    +0x7a4 delivered_ce                   : u32
+    +0x7a8 lost                           : u32
+    +0x7ac app_limited                    : u32
+    +0x7b0 first_tx_mstamp                : u64
+    +0x7b8 delivered_mstamp               : u64
+    +0x7c0 rate_delivered                 : u32
+    +0x7c4 rate_interval_us               : u32
+    +0x7c8 rcv_wnd                        : u32
+    +0x7cc write_seq                      : u32
+    +0x7d0 notsent_lowat                  : u32
+    +0x7d4 pushed_seq                     : u32
+    +0x7d8 lost_out                       : u32
+    +0x7dc sacked_out                     : u32
+    +0x7e0 pacing_timer                   : struct hrtimer
+    +0x820 compressed_ack_timer           : struct hrtimer
+    +0x860 lost_skb_hint                  : struct sk_buff *
+    +0x868 retransmit_skb_hint            : struct sk_buff *
+    +0x870 out_of_order_queue             : struct rb_root
+    +0x878 ooo_last_skb                   : struct sk_buff *
+    +0x880 duplicate_sack                 : struct tcp_sack_block[1]
+    +0x888 selective_acks                 : struct tcp_sack_block[4]
+    +0x8a8 recv_sack_cache                : struct tcp_sack_block[4]
+    +0x8c8 highest_sack                   : struct sk_buff *
+    +0x8d0 lost_cnt_hint                  : int
+    +0x8d4 prior_ssthresh                 : u32
+    +0x8d8 high_seq                       : u32
+    +0x8dc retrans_stamp                  : u32
+    +0x8e0 undo_marker                    : u32
+    +0x8e4 undo_retrans                   : int
+    +0x8e8 bytes_retrans                  : u64
+    +0x8f0 total_retrans                  : u32
+    +0x8f4 urg_seq                        : u32
+    +0x8f8 keepalive_time                 : unsigned int
+    +0x8fc keepalive_intvl                : unsigned int
+    +0x900 linger2                        : int
+    +0x904 bpf_sock_ops_cb_flags          : u8
+    +0x906 timeout_rehash                 : u16
+    +0x908 rcv_ooopack                    : u32
+    +0x90c rcv_rtt_last_tsecr             : u32
+    +0x910 rcv_rtt_est                    : struct
+    +0x920 rcvq_space                     : struct
+    +0x930 mtu_probe                      : struct
+    +0x938 mtu_info                       : u32
+    +0x940 fastopen_req                   : struct tcp_fastopen_request *
+    +0x948 fastopen_rsk                   : struct request_sock *
+    +0x950 saved_syn                      : struct saved_syn *
+########## futex_pi_state
+== futex_pi_state ==
+struct futex_pi_state size=0x68 tid=8634
+    +0x000 list                           : struct list_head
+    +0x010 pi_mutex                       : struct rt_mutex_base
+    +0x040 owner                          : struct task_struct *
+    +0x048 refcount                       : refcount_t
+    +0x050 key                            : union futex_key
+########## rt_mutex_waiter
+== rt_mutex_waiter ==
+struct rt_mutex_waiter size=0x58 tid=7650
+    +0x000 tree_entry                     : struct rb_node
+    +0x018 pi_tree_entry                  : struct rb_node
+    +0x030 task                           : struct task_struct *
+    +0x038 lock                           : struct rt_mutex_base *
+    +0x040 wake_state                     : unsigned int
+    +0x044 prio                           : int
+    +0x048 deadline                       : u64
+    +0x050 ww_ctx                         : struct ww_acquire_ctx *
+########## pipe_buffer
+== pipe_buffer ==
+struct pipe_buffer size=0x28 tid=3199
+    +0x000 page                           : struct page *
+    +0x008 offset                         : unsigned int
+    +0x00c len                            : unsigned int
+    +0x010 ops                            : struct pipe_buf_operations *
+    +0x018 flags                          : unsigned int
+    +0x020 private                        : unsigned long
+########## ipv6_txoptions
+== ipv6_txoptions ==
+struct ipv6_txoptions size=0x40 tid=19091
+    +0x000 refcnt                         : refcount_t
+    +0x004 tot_len                        : int
+    +0x008 opt_flen                       : __u16
+    +0x00a opt_nflen                      : __u16
+    +0x010 hopopt                         : struct ipv6_opt_hdr *
+    +0x018 dst0opt                        : struct ipv6_opt_hdr *
+    +0x020 srcrt                          : struct ipv6_rt_hdr *
+    +0x028 dst1opt                        : struct ipv6_opt_hdr *
+    +0x030 rcu                            : struct callback_head
+########## tracepoint
+== tracepoint ==
+struct tracepoint size=0x48 tid=1023
+    +0x000 name                           : char *
+    +0x008 key                            : struct static_key
+    +0x018 static_call_key                : struct static_call_key *
+    +0x020 static_call_tramp              : void *
+    +0x028 iterator                       : void *
+    +0x030 regfunc                        : int () *
+    +0x038 unregfunc                      : void () *
+    +0x040 funcs                          : struct tracepoint_func *
+########## module_kobject
+== module_kobject ==
+struct module_kobject size=0x60 tid=194
+    +0x000 kobj                           : struct kobject
+    +0x040 mod                            : struct module *
+    +0x048 drivers_dir                    : struct kobject *
+    +0x050 mp                             : struct module_param_attrs *
+    +0x058 kobj_completion                : struct completion *
+########## binder_proc
+== binder_proc ==
+struct binder_proc size=0x2e8 tid=36391
+    +0x000 proc_node                      : struct hlist_node
+    +0x010 threads                        : struct rb_root
+    +0x018 nodes                          : struct rb_root
+    +0x020 refs_by_desc                   : struct rb_root
+    +0x028 refs_by_node                   : struct rb_root
+    +0x030 waiting_threads                : struct list_head
+    +0x040 pid                            : int
+    +0x048 tsk                            : struct task_struct *
+    +0x050 cred                           : struct cred *
+    +0x058 deferred_work_node             : struct hlist_node
+    +0x068 deferred_work                  : int
+    +0x06c outstanding_txns               : int
+    +0x070 is_dead                        : bool
+    +0x071 is_frozen                      : bool
+    +0x072 sync_recv                      : bool
+    +0x073 async_recv                     : bool
+    +0x078 freeze_wait                    : wait_queue_head_t
+    +0x0a0 todo                           : struct list_head
+    +0x0b0 fg_todo                        : struct list_head
+    +0x0c0 fg_count                       : uint32_t
+    +0x0c4 is_system_server               : bool
+    +0x0c8 bg_todo                        : struct list_head
+    +0x0d8 last_check_time                : u64
+    +0x0e0 bg_count                       : uint32_t
+    +0x0e4 dynamic_qos_attr               : int
+    +0x0e8 stats                          : struct binder_stats
+    +0x1c0 delivered_death                : struct list_head
+    +0x1d0 max_threads                    : int
+    +0x1d4 requested_threads              : int
+    +0x1d8 requested_threads_started      : int
+    +0x1dc tmp_ref                        : int
+    +0x1e0 default_priority               : struct binder_priority
+    +0x1e8 debugfs_entry                  : struct dentry *
+    +0x1f0 alloc                          : struct binder_alloc
+    +0x2a0 context                        : struct binder_context *
+    +0x2a8 inner_lock                     : spinlock_t
+    +0x2c0 outer_lock                     : spinlock_t
+    +0x2d8 binderfs_entry                 : struct dentry *
+    +0x2e0 oneway_spam_detection_enabled  : bool

@@ -116,6 +116,7 @@ region = libdfroot.so[0x1df10 : 0x1e0e0] = 464B（host 写死）
 | ✗ | 99491 wacom | 代码在但平板无该设备，够不着 |
 | ✗ | CVE-2026-98260 的 msg_msg 变体 / 一切 msg_msg 喷 | `SYSVIPC` + `POSIX_MQUEUE` 双双未开（我实测） |
 | ✗ | rxrpc / io_uring 家族 | 前者子系统不在（单串不算），后者按 task_work 语义判死 |
+| **★** | **CVE-2026-43499 GhostLock** | **2026-12-31 推翻此前几何判死**：官方提取器与自编译版对 `boot.img`/`init_boot.img` 输出 66/66 字段一致，给出 `remove_waiter@0x17c7ae8 still uses current` 与 `multicast_waiter` 全几何；同族 NDL-W09 / HONOR 400 有已验证记录。本设备 profile 见 `docs/ghostlock/`，仍标 `unverified candidate`（缺 struct_slab_cache、无 fallback、需内核基址与 MAC 可达性在设备上确认） |
 
 **关键版本推论（最硬）**：`5.15.149` + 2024-12 构建 + ASB 2024-12 的内核**不可能**含 2026-* 的回补。
 ⚠ 判据方向：修复版本**晚于**本机 = 本机**未修**（我曾读反，已在 §1c 改正）。

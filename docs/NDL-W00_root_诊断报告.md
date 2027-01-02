@@ -11,6 +11,40 @@
 
 ## 0. 一句话结论
 
+> ## ⚠ 更正（2026-12-31）：本报告的头条判断已不成立
+>
+> 1. **「GhostLock 栈几何判定为不可利用（waiter word = −28，要求 0..7）」——错。**
+>    −28 是 **`pselect` 路由**的推导结果；而 5.15 的可用路由是 **`multicast_waiter`**。
+>    用 LSPrivilege 官方 release 与我自编译的提取器（结果 66/66 字段一致）在本设备镜像上实测：
+>    ```
+>    CVE-2026-43499 primitive present (remove_waiter@0x17c7ae8 still uses current)
+>    multicast waiter_off derived = 0x68 (setsockopt depth 0x358 - futex depth 0x2f0)
+>    ```
+>    ⇒ **原语存在，且 `multicast_waiter` 几何已求出**（`waiter_off=104`、`buffer_size=264`、
+>    `task_offset=48`、`lock_offset=56`、`compact_waiter=1`）。详见
+>    `docs/ghostlock/GHOSTLOCK-ASSESSMENT.md`。
+>
+> 2. **「无法通过任何公开手段 root」——过于绝对。**
+>    同 KMI（android13-5.15）**同族机型** 已有公开的**已验证**记录：
+>    HONOR 400 `5.15.180-android13-8-…-ab14563692`（LSPrivilege/`p20-eml` 路线，作者记 5 次冷启成功 2 次）、
+>    HONOR Pad X8a `NDL-W09` `5.15.194-android13-8-…-g853eb7b6b965-ab15936612`
+>    （`RXHrxh520/honor-pad-ndlw09-root`，自报 `su -c id` → `uid=0(root) context=u:r:ksu:s0`，
+>    **bootloader 锁定、不写分区**）。
+>
+> 3. **仍然成立的约束**（不要误读本更正）：
+>    - `CONFIG_MODULE_SIG_FORCE=y` 确实存在；但这些链的做法是**先用内核写清 `sig_enforce`
+>      与 `modules_disabled`**，再 `finit_module`，因此"装不了 LKM"不是死结。
+>    - 本设备精确 `uname -r`（`5.15.149-…`）**上游未验证**；提取器自标
+>      `profile is an unverified candidate`，且缺 `struct_slab_cache`、无 fallback 路由。
+>    - **本会话未在真机上跑通任何 exploit**，MAC 可达性与成功率仍须设备侧确认。
+>      （此处原写"QEMU 内无法加载设备策略（`/sys/fs/selinux/load` → ENOENT）"**是错的，已更正**：
+>      QEMU guest 内加载设备真策略**成功** —— 6 份日志一致记
+>      `security_load_policy(1588617) -> 1588617 errno=0`
+>      （`h/Q14.log:305`、`Q15:305`、`Q16:304`、`Q17:304`、`Q18:304`、`Q19:305`），并成功置 `enforce=1`。
+>      受限上下文**可以**构造；真正缺的是 bionic loader 与真机时序（TCG 竞态成功率不可迁移）。
+>
+> 下面的 §3 与头条保留原文，仅作为当时的推导记录。
+
 **这台机器无法通过任何公开手段 root。** 不是操作不到位，是层层硬锁叠加：bootloader 锁死 → 无法刷入任何镜像；`CONFIG_MODULE_SIG_FORCE=y` → 即使拿到 root 也装不了 KernelSU；GhostLock（CVE-2026-43499）漏洞确实在，但栈几何判定为不可利用（waiter word = −28，要求 0..7）。
 
 唯一真实可用的特权上限是 **Shizuku（adb uid 2000）**，重启失效，且不能改 /system。
@@ -54,7 +88,7 @@ setenforce 0    → Permission denied
 
 ---
 
-## 3. GhostLock（CVE-2026-43499）：漏洞在，但几何判死
+## 3. GhostLock（CVE-2026-43499）：漏洞在，但几何判死  ← 本节结论已被上方更正推翻
 
 ### 3.1 漏洞确实命中
 
