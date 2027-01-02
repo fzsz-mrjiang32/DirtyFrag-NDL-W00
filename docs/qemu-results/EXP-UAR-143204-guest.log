@@ -1,0 +1,1012 @@
+qs/usr/bin/qemu-system-aarch64: qs/usr/lib/x86_64-linux-gnu/libdaxctl.so.1: no version information available (required by qs/usr/lib/x86_64-linux-gnu/libpmem.so.1)
+qs/usr/bin/qemu-system-aarch64: qs/usr/lib/x86_64-linux-gnu/libndctl.so.6: no version information available (required by qs/usr/lib/x86_64-linux-gnu/libpmem.so.1)
+qs/usr/bin/qemu-system-aarch64: qs/usr/lib/x86_64-linux-gnu/libndctl.so.6: no version information available (required by qs/usr/lib/x86_64-linux-gnu/libpmem.so.1)
+qs/usr/bin/qemu-system-aarch64: qs/usr/lib/x86_64-linux-gnu/libndctl.so.6: no version information available (required by qs/usr/lib/x86_64-linux-gnu/libpmem.so.1)
+[    0.000000][    T0] (0)[0:swapper]Booting Linux on physical CPU 0x0000000000 [0x000f0510]
+[    0.000000][    T0] (0)[0:swapper]Linux version 5.15.149-android13-8-gc3acd08bd6a7 (build-user@build-host) (Android (8508608, based on r450784e) clang version 14.0.7 (https://android.googlesource.com/toolchain/llvm-project 4c603efb0cca074e9238af8b4106c30add4418f6), LLD 14.0.7) #1 SMP PREEMPT Thu Dec 19 04:26:41 UTC 2024
+[    0.000000][    T0] (0)[0:swapper]random: crng init done
+[    0.000000][    T0] (0)[0:swapper]Machine model: linux,dummy-virt
+[    0.000000][    T0] (0)[0:swapper]Stack Depot is disabled
+[    0.000000][    T0] (0)[0:swapper]KVM is not available. Ignoring kvm-arm.mode
+[    0.000000][    T0] (0)[0:swapper]efi: UEFI not found.
+[    0.000000][    T0] (0)[0:swapper]Zone ranges:
+[    0.000000][    T0] (0)[0:swapper]  DMA32    [mem 0x0000000040000000-0x00000000bfffffff]
+[    0.000000][    T0] (0)[0:swapper]  Normal   empty
+[    0.000000][    T0] (0)[0:swapper]Movable zone start for each node
+[    0.000000][    T0] (0)[0:swapper]Early memory node ranges
+[    0.000000][    T0] (0)[0:swapper]  node   0: [mem 0x0000000040000000-0x00000000bfffffff]
+[    0.000000][    T0] (0)[0:swapper]Initmem setup node 0 [mem 0x0000000040000000-0x00000000bfffffff]
+[    0.000000][    T0] (0)[0:swapper]cma: Reserved 16 MiB at 0x00000000bc800000
+[    0.000000][    T0] (0)[0:swapper]psci: probing for conduit method from DT.
+[    0.000000][    T0] (0)[0:swapper]psci: PSCIv1.1 detected in firmware.
+[    0.000000][    T0] (0)[0:swapper]psci: Using standard PSCI v0.2 function IDs
+[    0.000000][    T0] (0)[0:swapper]psci: Trusted OS migration not required
+[    0.000000][    T0] (0)[0:swapper]psci: SMC Calling Convention v1.0
+[    0.000000][    T0] (0)[0:swapper]percpu: Embedded 29 pages/cpu s81856 r8192 d28736 u118784
+[    0.000000][    T0] (0)[0:swapper]Detected PIPT I-cache on CPU0
+[    0.000000][    T0] (0)[0:swapper]CPU features: SYS_ID_AA64MMFR1_EL1[11:8]: forced to 0
+[    0.000000][    T0] (0)[0:swapper]CPU features: detected: Branch Target Identification
+[    0.000000][    T0] (0)[0:swapper]CPU features: detected: Address authentication (IMP DEF algorithm)
+[    0.000000][    T0] (0)[0:swapper]CPU features: detected: Hardware dirty bit management
+[    0.000000][    T0] (0)[0:swapper]CPU features: detected: Spectre-v4
+[    0.000000][    T0] (0)[0:swapper]alternatives: patching kernel code
+[    0.000000][    T0] (0)[0:swapper]Built 1 zonelists, mobility grouping on.  Total pages: 516096
+[    0.000000][    T0] (0)[0:swapper]Kernel command line: stack_depot_disable=on kasan.stacktrace=off kvm-arm.mode=protected cgroup_disable=pressure console=ttyAMA0 nokaslr
+[    0.000000][    T0] (0)[0:swapper]cgroup: Disabling pressure control group feature
+[    0.000000][    T0] (0)[0:swapper]Unknown kernel command line parameters "nokaslr", will be passed to user space.
+[    0.000000][    T0] (0)[0:swapper]Dentry cache hash table entries: 262144 (order: 9, 2097152 bytes, linear)
+[    0.000000][    T0] (0)[0:swapper]Inode-cache hash table entries: 131072 (order: 8, 1048576 bytes, linear)
+[    0.000000][    T0] (0)[0:swapper]mem auto-init: stack:all(zero), heap alloc:off, heap free:off
+[    0.000000][    T0] (0)[0:swapper]Memory: 1985200K/2097152K available (24512K kernel code, 5710K rwdata, 18260K rodata, 2624K init, 1647K bss, 95568K reserved, 16384K cma-reserved)
+[    0.000000][    T0] (0)[0:swapper]SLUB: HWalign=64, Order=0-3, MinObjects=0, CPUs=4, Nodes=1
+[    0.000000][    T0] (0)[0:swapper]trace event string verifier disabled
+[    0.000000][    T0] (0)[0:swapper/0]rcu: Preemptible hierarchical RCU implementation.
+[    0.000000][    T0] (0)[0:swapper/0]rcu: 	RCU event tracing is enabled.
+[    0.000000][    T0] (0)[0:swapper/0]rcu: 	RCU dyntick-idle grace-period acceleration is enabled.
+[    0.000000][    T0] (0)[0:swapper/0]rcu: 	RCU restricting CPUs from NR_CPUS=32 to nr_cpu_ids=4.
+[    0.000000][    T0] (0)[0:swapper/0]rcu: 	RCU priority boosting: priority 1 delay 500 ms.
+[    0.000000][    T0] (0)[0:swapper/0]	Trampoline variant of Tasks RCU enabled.
+[    0.000000][    T0] (0)[0:swapper/0]	Tracing variant of Tasks RCU enabled.
+[    0.000000][    T0] (0)[0:swapper/0]rcu: RCU calculated value of scheduler-enlistment delay is 25 jiffies.
+[    0.000000][    T0] (0)[0:swapper/0]rcu: Adjusting geometry for rcu_fanout_leaf=16, nr_cpu_ids=4
+[    0.000000][    T0] (0)[0:swapper/0]NR_IRQS: 64, nr_irqs: 64, preallocated irqs: 0
+[    0.000000][    T0] (0)[0:swapper/0]Root IRQ handler: gic_handle_irq.cfi_jt
+[    0.000000][    T0] (0)[0:swapper/0]GICv2m: range[mem 0x08020000-0x08020fff], SPI[80:143]
+[    0.000000][    T0] (0)[0:swapper/0]rcu: 	Offload RCU callbacks from CPUs: (none).
+[    0.000000][    T0] (0)[0:swapper/0]kfence: initialized - using 524288 bytes for 63 objects at 0x(____ptrval____)-0x(____ptrval____)
+[    0.000000][    T0] (0)[0:swapper/0]arch_timer: cp15 timer(s) running at 1000.00MHz (virt).
+[    0.000000][    T0] (0)[0:swapper/0]clocksource: arch_sys_counter: mask: 0xffffffffffffff max_cycles: 0x1cd42e4dffb, max_idle_ns: 881590591483 ns
+[    0.000064][    T0] (0)[0:swapper/0]sched_clock: 56 bits at 1000MHz, resolution 1ns, wraps every 4398046511103ns
+[    0.016284][    T0] (0)[0:swapper/0]Calibrating delay loop (skipped), value calculated using timer frequency.. 2000.00 BogoMIPS (lpj=4000000)
+[    0.021591][    T0] (0)[0:swapper/0]pid_max: default: 32768 minimum: 301
+[    0.025600][    T0] (0)[0:swapper/0]LSM: Security Framework initializing
+[    0.027165][    T0] (0)[0:swapper/0]SELinux:  Initializing.
+[    0.030657][    T0] (0)[0:swapper/0]Mount-cache hash table entries: 4096 (order: 3, 32768 bytes, linear)
+[    0.030757][    T0] (0)[0:swapper/0]Mountpoint-cache hash table entries: 4096 (order: 3, 32768 bytes, linear)
+[    0.067562][    T1] (0)[1:swapper/0]/cpus/cpu-map: empty cluster
+[    0.083973][    T1] (0)[1:swapper/0]rcu: Hierarchical SRCU implementation.
+[    0.092776][    T1] (0)[1:swapper/0]dyndbg: Ignore empty _ddebug table in a CONFIG_DYNAMIC_DEBUG_CORE build
+[    0.093769][    T1] (0)[1:swapper/0]EFI services will not be available.
+[    0.098515][    T1] (0)[1:swapper/0]smp: Bringing up secondary CPUs ...
+[    0.108257][    T0] (1)[0:swapper/1]Detected PIPT I-cache on CPU1
+[    0.115016][    T0] (1)[0:swapper/1]CPU1: Booted secondary processor 0x0000000001 [0x000f0510]
+[    0.122449][    T0] (2)[0:swapper/2]Detected PIPT I-cache on CPU2
+[    0.122688][    T0] (2)[0:swapper/2]CPU2: Booted secondary processor 0x0000000002 [0x000f0510]
+[    0.125044][    T0] (3)[0:swapper/3]Detected PIPT I-cache on CPU3
+[    0.125255][    T0] (3)[0:swapper/3]CPU3: Booted secondary processor 0x0000000003 [0x000f0510]
+[    0.125784][    T1] (0)[1:swapper/0]smp: Brought up 1 node, 4 CPUs
+[    0.125898][    T1] (0)[1:swapper/0]SMP: Total of 4 processors activated.
+[    0.126071][    T1] (0)[1:swapper/0]CPU features: detected: 32-bit EL0 Support
+[    0.126136][    T1] (0)[1:swapper/0]CPU features: detected: 32-bit EL1 Support
+[    0.126157][    T1] (0)[1:swapper/0]CPU features: detected: ARMv8.4 Translation Table Level
+[    0.126190][    T1] (0)[1:swapper/0]CPU features: detected: Instruction cache invalidation not required for I/D coherence
+[    0.126220][    T1] (0)[1:swapper/0]CPU features: detected: Data cache clean to the PoU not required for I/D coherence
+[    0.126266][    T1] (0)[1:swapper/0]CPU features: detected: Common not Private translations
+[    0.126283][    T1] (0)[1:swapper/0]CPU features: detected: CRC32 instructions
+[    0.126299][    T1] (0)[1:swapper/0]CPU features: detected: E0PD
+[    0.126316][    T1] (0)[1:swapper/0]CPU features: detected: Enhanced Privileged Access Never
+[    0.126393][    T1] (0)[1:swapper/0]CPU features: detected: Generic authentication (IMP DEF algorithm)
+[    0.126410][    T1] (0)[1:swapper/0]CPU features: detected: RCpc load-acquire (LDAPR)
+[    0.126426][    T1] (0)[1:swapper/0]CPU features: detected: LSE atomic instructions
+[    0.126443][    T1] (0)[1:swapper/0]CPU features: detected: Privileged Access Never
+[    0.126459][    T1] (0)[1:swapper/0]CPU features: detected: RAS Extension Support
+[    0.126488][    T1] (0)[1:swapper/0]CPU features: detected: Random Number Generator
+[    0.126505][    T1] (0)[1:swapper/0]CPU features: detected: Speculation barrier (SB)
+[    0.126522][    T1] (0)[1:swapper/0]CPU features: detected: Stage-2 Force Write-Back
+[    0.126539][    T1] (0)[1:swapper/0]CPU features: detected: TLB range maintenance instructions
+[    0.126573][    T1] (0)[1:swapper/0]CPU features: detected: Speculative Store Bypassing Safe (SSBS)
+[    0.126589][    T1] (0)[1:swapper/0]CPU features: detected: Scalable Vector Extension
+[    0.445329][    T1] (0)[1:swapper/0]SVE: maximum available vector length 256 bytes per vector
+[    0.445396][    T1] (0)[1:swapper/0]SVE: default vector length 64 bytes per vector
+[    0.738356][    T1] (0)[1:swapper/0]CPU: All CPU(s) started at EL1
+[    0.884075][    T1] (0)[1:swapper/0]KASLR disabled on command line
+[    0.886366][    T1] (0)[1:swapper/0]clocksource: jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 7645041785100000 ns
+[    0.887152][    T1] (0)[1:swapper/0]futex hash table entries: 1024 (order: 4, 65536 bytes, linear)
+[    0.896490][    T1] (0)[1:swapper/0]pinctrl core: initialized pinctrl subsystem
+[    0.912753][    T1] (0)[1:swapper/0]NET: Registered PF_NETLINK/PF_ROUTE protocol family
+[    0.917707][    T1] (0)[1:swapper/0]cma: cmainfo(cma:reserved, count:64, caller:1  swapper/0)
+[    0.928421][    T1] (0)[1:swapper/0]DMA: preallocated 256 KiB GFP_KERNEL pool for atomic allocations
+[    0.928613][    T1] (0)[1:swapper/0]cma: cmainfo(cma:reserved, count:64, caller:1  swapper/0)
+[    0.929538][    T1] (0)[1:swapper/0]DMA: preallocated 256 KiB GFP_KERNEL|GFP_DMA32 pool for atomic allocations
+[    0.929882][    T1] (0)[1:swapper/0]audit: initializing netlink subsys (disabled)
+[    0.932373][   T48] (3)[48:kauditd]audit: type=2000 audit(0.772:1): state=initialized audit_enabled=0 res=1
+[    0.946762][    T1] (0)[1:swapper/0]thermal_sys: Registered thermal governor 'step_wise'
+[    0.946882][    T1] (0)[1:swapper/0]thermal_sys: Registered thermal governor 'user_space'
+[    0.946925][    T1] (0)[1:swapper/0]thermal_sys: Registered thermal governor 'power_allocator'
+[    0.948601][    T1] (0)[1:swapper/0]cpuidle: using governor menu
+[    0.949948][    T1] (0)[1:swapper/0]hw-breakpoint: found 6 breakpoint and 4 watchpoint registers.
+[    0.950998][    T1] (0)[1:swapper/0]ASID allocator initialised with 65536 entries
+[    0.952150][    T1] (0)[1:swapper/0]Serial: AMBA PL011 UART driver
+[    0.989806][    T1] (0)[1:swapper/0]9000000.pl011: ttyAMA0 at MMIO 0x9000000 (irq = 47, base_baud = 0) is a PL011 rev1
+[    1.014416][    T1] (0)[1:swapper/0]printk: console [ttyAMA0] enabled
+[    1.067524][    T1] (0)[1:swapper/0]iommu: Default domain type: Translated 
+[    1.067796][    T1] (0)[1:swapper/0]iommu: DMA domain TLB invalidation policy: strict mode 
+[    1.070992][    T1] (0)[1:swapper/0]SCSI subsystem initialized
+[    1.071984][    T1] (0)[1:swapper/0]usbcore: registered new interface driver usbfs
+[    1.072410][    T1] (0)[1:swapper/0]usbcore: registered new interface driver hub
+[    1.072752][    T1] (0)[1:swapper/0]usbcore: registered new device driver usb
+[    1.073715][    T1] (0)[1:swapper/0]mc: Linux media interface: v0.10
+[    1.074000][    T1] (0)[1:swapper/0]videodev: Linux video capture interface: v2.00
+[    1.075029][    T1] (0)[1:swapper/0]pps_core: LinuxPPS API ver. 1 registered
+[    1.075302][    T1] (0)[1:swapper/0]pps_core: Software ver. 5.3.6 - Copyright 2005-2007 Rodolfo Giometti <giometti@linux.it>
+[    1.075692][    T1] (0)[1:swapper/0]PTP clock support registered
+[    1.076072][    T1] (0)[1:swapper/0]EDAC MC: Ver: 3.0.0
+[    1.080902][    T1] (0)[1:swapper/0]Advanced Linux Sound Architecture Driver Initialized.
+[    1.090515][    T1] (0)[1:swapper/0]Bluetooth: Core ver 2.22
+[    1.090940][    T1] (0)[1:swapper/0]NET: Registered PF_BLUETOOTH protocol family
+[    1.091145][    T1] (0)[1:swapper/0]Bluetooth: HCI device and connection manager initialized
+[    1.091553][    T1] (0)[1:swapper/0]Bluetooth: HCI socket layer initialized
+[    1.091792][    T1] (0)[1:swapper/0]Bluetooth: L2CAP socket layer initialized
+[    1.092143][    T1] (0)[1:swapper/0]Bluetooth: SCO socket layer initialized
+[    1.093784][    T1] (0)[1:swapper/0]nfc: nfc_init: NFC Core ver 0.1
+[    1.094187][    T1] (0)[1:swapper/0]NET: Registered PF_NFC protocol family
+[    1.141677][    T1] (3)[1:swapper/0]clocksource: Switched to clocksource arch_sys_counter
+[    1.288526][    T1] [1970:01:01 00:00:01](3)[1:swapper/0]VFS: Disk quotas dquot_6.6.0
+[    1.289212][    T1] [1970:01:01 00:00:01](3)[1:swapper/0]VFS: Dquot-cache hash table entries: 512 (order 0, 4096 bytes)
+[    1.292957][    T1] [1970:01:01 00:00:01](3)[1:swapper/0]NET: Registered PF_INET protocol family
+[    1.294649][    T1] [1970:01:01 00:00:01](3)[1:swapper/0]IP idents hash table entries: 32768 (order: 6, 262144 bytes, linear)
+[    1.303651][    T1] [1970:01:01 00:00:01](2)[1:swapper/0]tcp_listen_portaddr_hash hash table entries: 1024 (order: 3, 40960 bytes, linear)
+[    1.304261][    T1] [1970:01:01 00:00:01](2)[1:swapper/0]Table-perturb hash table entries: 65536 (order: 6, 262144 bytes, linear)
+[    1.304614][    T1] [1970:01:01 00:00:01](2)[1:swapper/0]TCP established hash table entries: 16384 (order: 5, 131072 bytes, linear)
+[    1.305265][    T1] [1970:01:01 00:00:01](2)[1:swapper/0]TCP bind hash table entries: 16384 (order: 7, 524288 bytes, linear)
+[    1.306138][    T1] [1970:01:01 00:00:01](2)[1:swapper/0]TCP: Hash tables configured (established 16384 bind 16384)
+[    1.308913][    T1] [1970:01:01 00:00:01](2)[1:swapper/0]UDP hash table entries: 1024 (order: 4, 98304 bytes, linear)
+[    1.309538][    T1] [1970:01:01 00:00:01](2)[1:swapper/0]UDP-Lite hash table entries: 1024 (order: 4, 98304 bytes, linear)
+[    1.312881][    T1] [1970:01:01 00:00:01](2)[1:swapper/0]NET: Registered PF_UNIX/PF_LOCAL protocol family
+[    1.313571][    T1] [1970:01:01 00:00:01](2)[1:swapper/0]NET: Registered PF_XDP protocol family
+[    1.314234][    T1] [1970:01:01 00:00:01](2)[1:swapper/0]PCI: CLS 0 bytes, default 64
+[    1.373932][   T10] [1970:01:01 00:00:01](1)[10:kworker/u8:1]Trying to unpack rootfs image as initramfs...
+[    1.390650][    T1] [1970:01:01 00:00:01](2)[1:swapper/0]hw perfevents: enabled with armv8_pmuv3 PMU driver, 7 counters available
+[    1.392203][    T1] [1970:01:01 00:00:01](2)[1:swapper/0]kvm [1]: HYP mode not available
+[    1.397564][    T1] [1970:01:01 00:00:01](2)[1:swapper/0][RB/E]rainbow_init: rainbow_init:330:enters
+[    1.398028][    T1] [1970:01:01 00:00:01](2)[1:swapper/0][RB/E]rb_header_init: dtsi find fail
+[    1.398247][    T1] [1970:01:01 00:00:01](2)[1:swapper/0][RB/E]rb_reason_register_apanic_notifier: rb_reason_register_apanic_notifier:286:enters
+[    1.403957][    T1] [1970:01:01 00:00:01](2)[1:swapper/0]Initialise system trusted keyrings
+[    1.463526][   T10] [1970:01:01 00:00:01](0)[10:kworker/u8:1]Freeing initrd memory: 700K
+[    1.499742][    T1] [1970:01:01 00:00:01](2)[1:swapper/0]workingset: timestamp_bits=46 max_order=19 bucket_order=0
+[    1.528271][    T1] [1970:01:01 00:00:01](0)[1:swapper/0]Key type cifs.idmap registered
+[    1.528641][    T1] [1970:01:01 00:00:01](0)[1:swapper/0]fuse: init (API version 7.36)
+[    1.545181][    T1] [1970:01:01 00:00:01](0)[1:swapper/0][Trace][kernel_stp_scanner][kernel_stp_scanner_register] kernel stp scanner init success at register.
+[    1.545693][    T1] [1970:01:01 00:00:01](0)[1:swapper/0][Trace][kernel_stp_scanner][kernel_stp_scanner_register] kernel stp scanner list add node success.
+[    1.545616][    T8] [1970:01:01 00:00:01](1)[8:kworker/u8:0][Trace][kernel_stp_module][kernel_stp_work_init] kernel stp work init.
+[    1.552236][    T8] [1970:01:01 00:00:01](1)[8:kworker/u8:0][Trace][kernel_stp_proc][kernel_stp_proc_init] g_proc_entry init success
+[    1.581971][    T1] [1970:01:01 00:00:01](0)[1:swapper/0]Key type asymmetric registered
+[    1.582298][    T1] [1970:01:01 00:00:01](0)[1:swapper/0]Asymmetric key parser 'x509' registered
+[    1.583133][    T1] [1970:01:01 00:00:01](0)[1:swapper/0]Block layer SCSI generic (bsg) driver version 0.4 loaded (major 239)
+[    1.583602][    T8] [1970:01:01 00:00:01](3)[8:kworker/u8:0][Trace][kernel_stp_scanner][kernel_stp_scanner_init] kernel stp scanner has init success at register
+[    1.584059][    T1] [1970:01:01 00:00:01](0)[1:swapper/0]io scheduler mq-deadline registered
+[    1.584225][    T8] [1970:01:01 00:00:01](3)[8:kworker/u8:0][Trace][kernel_stp_uploader][kernel_stp_uploader_init] kernel_stp_kobj_init ok!
+[    1.584662][    T8] [1970:01:01 00:00:01](3)[8:kworker/u8:0][Trace][kernel_stp_module][kernel_stp_work_init] kernel stp module init success.
+[    1.584675][    T1] [1970:01:01 00:00:01](0)[1:swapper/0]io scheduler kyber registered
+[    1.585712][    T1] [1970:01:01 00:00:01](0)[1:swapper/0]io scheduler bfq registered
+[    1.593742][    T1] [1970:01:01 00:00:01](0)[1:swapper/0]pl061_gpio 9030000.pl061: PL061 GPIO chip registered
+[    1.595445][    T1] [1970:01:01 00:00:01](0)[1:swapper/0]pci-host-generic 4010000000.pcie: host bridge /pcie@10000000 ranges:
+[    1.596413][    T1] [1970:01:01 00:00:01](0)[1:swapper/0]pci-host-generic 4010000000.pcie:       IO 0x003eff0000..0x003effffff -> 0x0000000000
+[    1.597205][    T1] [1970:01:01 00:00:01](0)[1:swapper/0]pci-host-generic 4010000000.pcie:      MEM 0x0010000000..0x003efeffff -> 0x0010000000
+[    1.597560][    T1] [1970:01:01 00:00:01](0)[1:swapper/0]pci-host-generic 4010000000.pcie:      MEM 0x8000000000..0xffffffffff -> 0x8000000000
+[    1.598328][    T1] [1970:01:01 00:00:01](0)[1:swapper/0]pci-host-generic 4010000000.pcie: Memory resource size exceeds max for 32 bits
+[    1.599195][    T1] [1970:01:01 00:00:01](0)[1:swapper/0]pci-host-generic 4010000000.pcie: ECAM at [mem 0x4010000000-0x401fffffff] for [bus 00-ff]
+[    1.600757][    T1] [1970:01:01 00:00:01](0)[1:swapper/0]pci-host-generic 4010000000.pcie: PCI host bridge to bus 0000:00
+[    1.601211][    T1] [1970:01:01 00:00:01](0)[1:swapper/0]pci_bus 0000:00: root bus resource [bus 00-ff]
+[    1.601502][    T1] [1970:01:01 00:00:01](0)[1:swapper/0]pci_bus 0000:00: root bus resource [io  0x0000-0xffff]
+[    1.601794][    T1] [1970:01:01 00:00:01](0)[1:swapper/0]pci_bus 0000:00: root bus resource [mem 0x10000000-0x3efeffff]
+[    1.602065][    T1] [1970:01:01 00:00:01](0)[1:swapper/0]pci_bus 0000:00: root bus resource [mem 0x8000000000-0xffffffffff]
+[    1.604054][    T1] [1970:01:01 00:00:01](0)[1:swapper/0]pci 0000:00:00.0: [1b36:0008] type 00 class 0x060000
+[    1.619266][   T22] [1970:01:01 00:00:01](0)[22:cpuhp/0]cacheinfo: Unable to detect cache hierarchy for CPU 0
+[    1.646801][    T1] [1970:01:01 00:00:01](0)[1:swapper/0]brd: module loaded
+[    1.688695][    T1] [1970:01:01 00:00:01](2)[1:swapper/0]loop: module loaded
+[    1.705160][    T1] [1970:01:01 00:00:01](2)[1:swapper/0]wireguard: WireGuard 1.0.0 loaded. See www.wireguard.com for information.
+[    1.705484][    T1] [1970:01:01 00:00:01](2)[1:swapper/0]wireguard: Copyright (C) 2015-2019 Jason A. Donenfeld <Jason@zx2c4.com>. All Rights Reserved.
+[    1.707899][    T1] [1970:01:01 00:00:01](2)[1:swapper/0]MACsec IEEE 802.1AE
+[    1.710881][    T1] [1970:01:01 00:00:01](2)[1:swapper/0]tun: Universal TUN/TAP device driver, 1.6
+[    1.711383][    T1] [1970:01:01 00:00:01](2)[1:swapper/0]CAN device driver interface
+[    1.711616][    T1] [1970:01:01 00:00:01](2)[1:swapper/0]PPP generic driver version 2.4.2
+[    1.712271][    T1] [1970:01:01 00:00:01](2)[1:swapper/0]PPP BSD Compression module registered
+[    1.712566][    T1] [1970:01:01 00:00:01](2)[1:swapper/0]PPP Deflate Compression module registered
+[    1.712937][    T1] [1970:01:01 00:00:01](2)[1:swapper/0]PPP MPPE Compression module registered
+[    1.713185][    T1] [1970:01:01 00:00:01](2)[1:swapper/0]NET: Registered PF_PPPOX protocol family
+[    1.713428][    T1] [1970:01:01 00:00:01](2)[1:swapper/0]PPTP driver version 0.8.5
+[    1.714591][    T1] [1970:01:01 00:00:01](2)[1:swapper/0]usbcore: registered new interface driver rtl8150
+[    1.714906][    T1] [1970:01:01 00:00:01](2)[1:swapper/0]usbcore: registered new device driver r8152-cfgselector
+[    1.715227][    T1] [1970:01:01 00:00:01](2)[1:swapper/0]usbcore: registered new interface driver r8152
+[    1.715559][    T1] [1970:01:01 00:00:01](2)[1:swapper/0]usbcore: registered new interface driver asix
+[    1.715867][    T1] [1970:01:01 00:00:01](2)[1:swapper/0]usbcore: registered new interface driver ax88179_178a
+[    1.716208][    T1] [1970:01:01 00:00:01](2)[1:swapper/0]usbcore: registered new interface driver cdc_ether
+[    1.716520][    T1] [1970:01:01 00:00:01](2)[1:swapper/0]usbcore: registered new interface driver cdc_eem
+[    1.716888][    T1] [1970:01:01 00:00:01](2)[1:swapper/0]usbcore: registered new interface driver cdc_ncm
+[    1.717194][    T1] [1970:01:01 00:00:01](2)[1:swapper/0]usbcore: registered new interface driver aqc111
+[    1.717494][    T1] [1970:01:01 00:00:01](2)[1:swapper/0]usbcore: registered new interface driver r8153_ecm
+[    1.718850][    T1] [1970:01:01 00:00:01](2)[1:swapper/0]ehci_hcd: USB 2.0 'Enhanced' Host Controller (EHCI) Driver
+[    1.719185][    T1] [1970:01:01 00:00:01](2)[1:swapper/0]ehci-pci: EHCI PCI platform driver
+[    1.719541][    T1] [1970:01:01 00:00:01](2)[1:swapper/0]ehci-platform: EHCI generic platform driver
+[    1.720946][    T1] [1970:01:01 00:00:01](2)[1:swapper/0]usbcore: registered new interface driver cdc_acm
+[    1.721199][    T1] [1970:01:01 00:00:01](2)[1:swapper/0]cdc_acm: USB Abstract Control Model driver for USB modems and ISDN adapters
+[    1.724280][    T1] [1970:01:01 00:00:01](2)[1:swapper/0]usbcore: registered new interface driver uas
+[    1.724708][    T1] [1970:01:01 00:00:01](2)[1:swapper/0]usbcore: registered new interface driver usb-storage
+[    1.727675][    T1] [1970:01:01 00:00:01](2)[1:swapper/0]usbcore: registered new interface driver xpad
+[    1.731924][    T1] [1970:01:01 00:00:01](2)[1:swapper/0]rtc-pl031 9010000.pl031: registered as rtc0
+[    1.732943][    T1] [1970:01:01 00:00:01](2)[1:swapper/0]rtc-pl031 9010000.pl031: setting system clock to 2027-01-02T04:13:25 UTC (1798863205)
+[    1.734468][    T1] [1970:01:01 00:00:01](2)[1:swapper/0]usbcore: registered new interface driver uvcvideo
+[    1.734768][    T1] [1970:01:01 00:00:01](2)[1:swapper/0]gspca_main: v2.14.0 registered
+[    1.736091][    T1] [1970:01:01 00:00:01](2)[1:swapper/0]device-mapper: uevent: version 1.0.3
+[    1.741111][    T1] [1970:01:01 00:00:01](2)[1:swapper/0]device-mapper: ioctl: 4.45.0-ioctl (2021-03-22) initialised: dm-devel@redhat.com
+[    1.757397][    T1] [1970:01:01 00:00:01](2)[1:swapper/0]Bluetooth: HCI UART driver ver 2.3
+[    1.757698][    T1] [1970:01:01 00:00:01](2)[1:swapper/0]Bluetooth: HCI UART protocol H4 registered
+[    1.758033][    T1] [1970:01:01 00:00:01](2)[1:swapper/0]Bluetooth: HCI UART protocol LL registered
+[    1.758505][    T1] [1970:01:01 00:00:01](2)[1:swapper/0]Bluetooth: HCI UART protocol Broadcom registered
+[    1.758811][    T1] [1970:01:01 00:00:01](2)[1:swapper/0]Bluetooth: HCI UART protocol QCA registered
+[    1.761995][    T1] [1970:01:01 00:00:01](2)[1:swapper/0]sdhci: Secure Digital Host Controller Interface driver
+[    1.762265][    T1] [1970:01:01 00:00:01](2)[1:swapper/0]sdhci: Copyright(c) Pierre Ossman
+[    1.762592][    T1] [1970:01:01 00:00:01](2)[1:swapper/0]sdhci-pltfm: SDHCI platform and OF driver helper
+[    1.763796][    T1] [1970:01:01 00:00:01](2)[1:swapper/0]hid: raw HID events driver (C) Jiri Kosina
+[    1.767750][    T1] [1970:01:01 00:00:01](2)[1:swapper/0]usbcore: registered new interface driver usbhid
+[    1.768017][    T1] [1970:01:01 00:00:01](2)[1:swapper/0]usbhid: USB HID core driver
+[    1.768849][    T1] [1970:01:01 00:00:01](2)[1:swapper/0]ashmem: initialized
+[    1.770062][    T1] [1970:01:01 00:00:01](2)[1:swapper/0]gnss: GNSS driver registered with major 509
+[    1.770868][    T1] [1970:01:01 00:00:01](2)[1:swapper/0]uefi boottime is 0.0        
+[    1.772630][    T1] [1970:01:01 00:00:01](2)[1:swapper/0]logger: created 128K log 'hwlog_exception'
+[    1.773276][    T1] [1970:01:01 00:00:01](2)[1:swapper/0]logger: created 64K log 'hwlog_jank'
+[    1.773907][    T1] [1970:01:01 00:00:01](2)[1:swapper/0]logger: created 256K log 'hwlog_dubai'
+[    1.774262][    T1] [1970:01:01 00:00:01](2)[1:swapper/0]logger: created 32K log 'file_deleted'
+[    1.821696][    T1] [1970:01:01 00:00:01](2)[1:swapper/0][I/hwlog_kernel] file del queue created success
+[    1.822082][    T1] [1970:01:01 00:00:01](2)[1:swapper/0][I/hwlog_kernel] hw_log: created hwlog_wq
+[    1.832039][    T1] [1970:01:01 00:00:01](2)[1:swapper/0]io_stat: resource init success
+[    1.832720][    T1] [1970:01:01 00:00:01](2)[1:swapper/0][hotfile] hot_files_init,init success.
+[    1.833131][    T1] [1970:01:01 00:00:01](2)[1:swapper/0]bootfail: func: bf_rmem_init line: 164, bootfail_mem find fail in DTSI
+[    1.833450][    T1] [1970:01:01 00:00:01](2)[1:swapper/0]bootfail: func: bootfail_init line: 334, bf_rmem_init fail
+[    1.835166][    T1] [1970:01:01 00:00:01](2)[1:swapper/0]usbcore: registered new interface driver snd-usb-audio
+[    1.837534][    T1] [1970:01:01 00:00:01](2)[1:swapper/0]GACT probability NOT on
+[    1.837981][    T1] [1970:01:01 00:00:01](2)[1:swapper/0]Mirror/redirect action on
+[    1.838744][    T1] [1970:01:01 00:00:01](2)[1:swapper/0]netem: version 1.3
+[    1.839075][    T1] [1970:01:01 00:00:01](2)[1:swapper/0]u32 classifier
+[    1.839249][    T1] [1970:01:01 00:00:01](2)[1:swapper/0]    input device check on
+[    1.839439][    T1] [1970:01:01 00:00:01](2)[1:swapper/0]    Actions configured
+[    1.861342][    T1] [1970:01:01 00:00:01](3)[1:swapper/0]xt_time: kernel timezone is -0000
+[    1.861996][    T1] [1970:01:01 00:00:01](3)[1:swapper/0]ipip: IPv4 and MPLS over IPv4 tunneling driver
+[    1.864654][    T1] [1970:01:01 00:00:01](3)[1:swapper/0]gre: GRE over IPv4 demultiplexor driver
+[    1.864965][    T1] [1970:01:01 00:00:01](3)[1:swapper/0]ip_gre: GRE over IPv4 tunneling driver
+[    1.868315][    T1] [1970:01:01 00:00:01](3)[1:swapper/0]IPv4 over IPsec tunneling driver
+[    1.895929][    T1] [1970:01:01 00:00:01](3)[1:swapper/0]Initializing XFRM netlink socket
+[    1.896451][    T1] [1970:01:01 00:00:01](3)[1:swapper/0]IPsec XFRM device driver
+[    1.898227][    T1] [1970:01:01 00:00:01](3)[1:swapper/0]NET: Registered PF_INET6 protocol family
+[    1.947602][    T1] [1970:01:01 00:00:01](3)[1:swapper/0]Segment Routing with IPv6
+[    1.947995][    T1] [1970:01:01 00:00:01](3)[1:swapper/0]In-situ OAM (IOAM) with IPv6
+[    1.952431][    T1] [1970:01:01 00:00:01](3)[1:swapper/0]mip6: Mobile IPv6
+[    1.956388][    T1] [1970:01:01 00:00:01](3)[1:swapper/0]sit: IPv6, IPv4 and MPLS over IPv4 tunneling driver
+[    1.960290][    T1] [1970:01:01 00:00:01](3)[1:swapper/0]ip6_gre: GRE over IPv6 tunneling driver
+[    1.962232][    T1] [1970:01:01 00:00:01](3)[1:swapper/0]NET: Registered PF_PACKET protocol family
+[    1.962965][    T1] [1970:01:01 00:00:01](3)[1:swapper/0]NET: Registered PF_KEY protocol family
+[    1.963695][    T1] [1970:01:01 00:00:01](3)[1:swapper/0]can: controller area network core
+[    1.964409][    T1] [1970:01:01 00:00:01](3)[1:swapper/0]NET: Registered PF_CAN protocol family
+[    1.964682][    T1] [1970:01:01 00:00:01](3)[1:swapper/0]can: raw protocol
+[    1.965019][    T1] [1970:01:01 00:00:01](3)[1:swapper/0]can: broadcast manager protocol
+[    1.965382][    T1] [1970:01:01 00:00:01](3)[1:swapper/0]can: netlink gateway - max_hops=1
+[    2.011083][    T1] [1970:01:01 00:00:01](3)[1:swapper/0]Bluetooth: RFCOMM TTY layer initialized
+[    2.011481][    T1] [1970:01:01 00:00:01](3)[1:swapper/0]Bluetooth: RFCOMM socket layer initialized
+[    2.011877][    T1] [1970:01:01 00:00:01](3)[1:swapper/0]Bluetooth: RFCOMM ver 1.11
+[    2.012149][    T1] [1970:01:01 00:00:01](3)[1:swapper/0]Bluetooth: HIDP (Human Interface Emulation) ver 1.2
+[    2.012435][    T1] [1970:01:01 00:00:01](3)[1:swapper/0]Bluetooth: HIDP socket layer initialized
+[    2.012931][    T1] [1970:01:01 00:00:01](3)[1:swapper/0]l2tp_core: L2TP core driver, V2.0
+[    2.013304][    T1] [1970:01:01 00:00:01](3)[1:swapper/0]l2tp_ppp: PPPoL2TP kernel driver, V2.0
+[    2.013754][    T1] [1970:01:01 00:00:01](3)[1:swapper/0]8021q: 802.1Q VLAN Support v1.8
+[    2.014487][    T1] [1970:01:01 00:00:01](3)[1:swapper/0]tipc: Activated (version 2.0.0)
+[    2.016368][    T1] [1970:01:01 00:00:01](3)[1:swapper/0]NET: Registered PF_TIPC protocol family
+[    2.020521][    T1] [1970:01:01 00:00:01](3)[1:swapper/0]tipc: Started in single node mode
+[    2.021561][    T1] [1970:01:01 00:00:01](3)[1:swapper/0]9pnet: Installing 9P2000 support
+[    2.023531][    T1] [1970:01:01 00:00:01](3)[1:swapper/0]NET: Registered PF_IEEE802154 protocol family
+[    2.024260][    T1] [1970:01:01 00:00:01](3)[1:swapper/0]Key type dns_resolver registered
+[    2.026123][    T1] [1970:01:01 00:00:01](3)[1:swapper/0]NET: Registered PF_VSOCK protocol family
+[    2.029212][    T1] [1970:01:01 00:00:01](3)[1:swapper/0]registered taskstats version 1
+[    2.043065][    T1] [1970:01:01 00:00:01](0)[1:swapper/0]Loading compiled-in X.509 certificates
+[    2.072982][    T1] [1970:01:01 00:00:01](0)[1:swapper/0]Loaded X.509 cert 'Hihonor: kernel_os_ko_v11: 0175b5564307'
+[    2.144708][    T1] [1970:01:01 00:00:01](3)[1:swapper/0]Key type .fscrypt registered
+[    2.145014][    T1] [1970:01:01 00:00:01](3)[1:swapper/0]Key type fscrypt-provisioning registered
+[    2.317390][    T1] [2027:01:02 04:13:26](1)[1:swapper/0]input: gpio-keys as /devices/platform/gpio-keys/input/input0
+[    2.454949][   T45] [2027:01:02 04:13:26](3)[45:kworker/3:1][Trace][kernel_stp_scanner][kernel_stp_scanner_register] kernel stp scanner list add node success.
+[    2.455437][   T45] [2027:01:02 04:13:26](3)[45:kworker/3:1][TRACE][hw_rscan_module][rscan_init_do_work] +++root scan init end, result:0
+[    2.501292][    T1] [2027:01:02 04:13:26](2)[1:swapper/0]ALSA device list:
+[    2.501678][    T1] [2027:01:02 04:13:26](2)[1:swapper/0]  No soundcards found.
+[    2.524897][    T1] [2027:01:02 04:13:26](2)[1:swapper/0]uart-pl011 9000000.pl011: no DMA platform data
+[    2.583296][    T1] [2027:01:02 04:13:26](2)[1:swapper/0]Freeing unused kernel memory: 2624K
+[    2.597969][    T1] [2027:01:02 04:13:26](2)[1:swapper/0]Run /init as init process
+
+== expinit: 内核写原语验证（靶子=kptr_restrict，无需 SELinux）==
+[ei] write /proc/sys/vm/overcommit_memory <- "1
+" -> 2 errno=17
+[ei] write /proc/sys/kernel/kptr_restrict <- "2
+" -> 2 errno=17
+[ei] lo up -> 0 errno=0
+[ei] 自检 connect(127.0.0.1:9): -1 errno=111 (Connection refused)
+[ei] 之前 kptr_restrict = 2
+[*] profile=/profile.json release=5.15.149-android13-8-gc3acd08bd6a7 label="HONOR NDL-W00 android13-5.15.149 (QEMU guest, nokaslr, ?=kptr_restrict)" verified=1
+[*] cpus old=0 morph=1 v=2 q=3
+[*] manager resolve failed pkg=me.yuki.fina
+[*] leak sweep 0 (delay=3 lead=0 qlag=0 vlag=0)
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[*] leak sweep 32 (delay=3 lead=300000 qlag=10000 vlag=0)
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[*] leak sweep 64 (delay=3 lead=100000 qlag=2000 vlag=2000)
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[*] leak sweep 96 (delay=3 lead=30000 qlag=0 vlag=20000)
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[*] leak sweep 128 (delay=3 lead=10000 qlag=50000 vlag=20000)
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[*] leak sweep 160 (delay=3 lead=0 qlag=10000 vlag=0)
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[*] leak sweep 192 (delay=3 lead=300000 qlag=0 vlag=2000)
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[*] leak sweep 224 (delay=3 lead=100000 qlag=50000 vlag=2000)
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[*] leak sweep 256 (delay=3 lead=30000 qlag=10000 vlag=20000)
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[*] leak sweep 288 (delay=3 lead=10000 qlag=2000 vlag=0)
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[*] leak sweep 320 (delay=3 lead=0 qlag=0 vlag=2000)
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[*] leak sweep 352 (delay=3 lead=300000 qlag=10000 vlag=2000)
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+[!] leak aux pair: Cannot allocate memory
+LEAK_FAIL
+[   62.636698][   T46] [2027:01:02 04:14:26](2)[46:kworker/2:1]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[   62.637271][   T46] [2027:01:02 04:14:26](2)[46:kworker/2:1]io_stat:ERR: get stat path failed
+[   66.733188][   T46] [2027:01:02 04:14:30](2)[46:kworker/2:1]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[   66.733618][   T46] [2027:01:02 04:14:30](2)[46:kworker/2:1]io_stat:ERR: get stat path failed
+[   66.733991][   T46] [2027:01:02 04:14:30](2)[46:kworker/2:1]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[   70.827661][   T46] [2027:01:02 04:14:34](2)[46:kworker/2:1]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[   70.828108][   T46] [2027:01:02 04:14:34](2)[46:kworker/2:1]io_stat:ERR: get stat path failed
+[   70.828347][   T46] [2027:01:02 04:14:34](2)[46:kworker/2:1]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[   74.923683][   T46] [2027:01:02 04:14:38](2)[46:kworker/2:1]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[   74.924122][   T46] [2027:01:02 04:14:38](2)[46:kworker/2:1]io_stat:ERR: get stat path failed
+[   74.924356][   T46] [2027:01:02 04:14:38](2)[46:kworker/2:1]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[   79.019404][   T46] [2027:01:02 04:14:42](2)[46:kworker/2:1]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[   79.019850][   T46] [2027:01:02 04:14:42](2)[46:kworker/2:1]io_stat:ERR: get stat path failed
+[   79.020094][   T46] [2027:01:02 04:14:42](2)[46:kworker/2:1]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[   83.115336][   T46] [2027:01:02 04:14:46](2)[46:kworker/2:1]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[   83.115835][   T46] [2027:01:02 04:14:46](2)[46:kworker/2:1]io_stat:ERR: get stat path failed
+[   83.116091][   T46] [2027:01:02 04:14:46](2)[46:kworker/2:1]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[   87.211522][   T46] [2027:01:02 04:14:50](2)[46:kworker/2:1]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[   87.211949][   T46] [2027:01:02 04:14:50](2)[46:kworker/2:1]io_stat:ERR: get stat path failed
+[   87.212180][   T46] [2027:01:02 04:14:50](2)[46:kworker/2:1]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[   91.307761][   T46] [2027:01:02 04:14:55](2)[46:kworker/2:1]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[   91.308202][   T46] [2027:01:02 04:14:55](2)[46:kworker/2:1]io_stat:ERR: get stat path failed
+[   91.308440][   T46] [2027:01:02 04:14:55](2)[46:kworker/2:1]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[   95.403570][   T46] [2027:01:02 04:14:59](2)[46:kworker/2:1]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[   95.404197][   T46] [2027:01:02 04:14:59](2)[46:kworker/2:1]io_stat:ERR: get stat path failed
+[   95.404535][   T46] [2027:01:02 04:14:59](2)[46:kworker/2:1]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[   99.499638][   T46] [2027:01:02 04:15:03](2)[46:kworker/2:1]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[   99.500488][   T46] [2027:01:02 04:15:03](2)[46:kworker/2:1]io_stat:ERR: get stat path failed
+[   99.500769][   T46] [2027:01:02 04:15:03](2)[46:kworker/2:1]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[  103.595694][   T46] [2027:01:02 04:15:07](2)[46:kworker/2:1]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[  103.596141][   T46] [2027:01:02 04:15:07](2)[46:kworker/2:1]io_stat:ERR: get stat path failed
+[  103.596383][   T46] [2027:01:02 04:15:07](2)[46:kworker/2:1]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[  107.692476][   T46] [2027:01:02 04:15:11](2)[46:kworker/2:1]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[  107.692915][   T46] [2027:01:02 04:15:11](2)[46:kworker/2:1]io_stat:ERR: get stat path failed
+[  107.693152][   T46] [2027:01:02 04:15:11](2)[46:kworker/2:1]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[  111.787843][   T46] [2027:01:02 04:15:15](2)[46:kworker/2:1]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[  111.788277][   T46] [2027:01:02 04:15:15](2)[46:kworker/2:1]io_stat:ERR: get stat path failed
+[  111.788515][   T46] [2027:01:02 04:15:15](2)[46:kworker/2:1]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[  115.883654][   T46] [2027:01:02 04:15:19](2)[46:kworker/2:1]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[  115.884083][   T46] [2027:01:02 04:15:19](2)[46:kworker/2:1]io_stat:ERR: get stat path failed
+[  115.884317][   T46] [2027:01:02 04:15:19](2)[46:kworker/2:1]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[  119.979675][   T46] [2027:01:02 04:15:23](2)[46:kworker/2:1]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[  119.980111][   T46] [2027:01:02 04:15:23](2)[46:kworker/2:1]io_stat:ERR: get stat path failed
+[  119.980353][   T46] [2027:01:02 04:15:23](2)[46:kworker/2:1]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[  124.075271][   T46] [2027:01:02 04:15:27](2)[46:kworker/2:1]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[  124.075695][   T46] [2027:01:02 04:15:27](2)[46:kworker/2:1]io_stat:ERR: get stat path failed
+[  124.075939][   T46] [2027:01:02 04:15:27](2)[46:kworker/2:1]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[  128.171616][   T46] [2027:01:02 04:15:31](2)[46:kworker/2:1]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[  128.172195][   T46] [2027:01:02 04:15:31](2)[46:kworker/2:1]io_stat:ERR: get stat path failed
+[  128.172433][   T46] [2027:01:02 04:15:31](2)[46:kworker/2:1]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[  132.267650][   T46] [2027:01:02 04:15:36](2)[46:kworker/2:1]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[  132.268493][   T46] [2027:01:02 04:15:36](2)[46:kworker/2:1]io_stat:ERR: get stat path failed
+[  132.268757][   T46] [2027:01:02 04:15:36](2)[46:kworker/2:1]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[  136.363068][   T46] [2027:01:02 04:15:40](2)[46:kworker/2:1]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[  136.363688][   T46] [2027:01:02 04:15:40](2)[46:kworker/2:1]io_stat:ERR: get stat path failed
+[  136.364035][   T46] [2027:01:02 04:15:40](2)[46:kworker/2:1]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[  140.459494][   T46] [2027:01:02 04:15:44](2)[46:kworker/2:1]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[  140.459935][   T46] [2027:01:02 04:15:44](2)[46:kworker/2:1]io_stat:ERR: get stat path failed
+[  140.460171][   T46] [2027:01:02 04:15:44](2)[46:kworker/2:1]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[  144.555428][   T46] [2027:01:02 04:15:48](2)[46:kworker/2:1]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[  144.555882][   T46] [2027:01:02 04:15:48](2)[46:kworker/2:1]io_stat:ERR: get stat path failed
+[  144.556119][   T46] [2027:01:02 04:15:48](2)[46:kworker/2:1]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[  148.651478][   T46] [2027:01:02 04:15:52](2)[46:kworker/2:1]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[  148.651917][   T46] [2027:01:02 04:15:52](2)[46:kworker/2:1]io_stat:ERR: get stat path failed
+[  148.652154][   T46] [2027:01:02 04:15:52](2)[46:kworker/2:1]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[  152.748221][   T46] [2027:01:02 04:15:56](2)[46:kworker/2:1]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[  152.748657][   T46] [2027:01:02 04:15:56](2)[46:kworker/2:1]io_stat:ERR: get stat path failed
+[  152.748902][   T46] [2027:01:02 04:15:56](2)[46:kworker/2:1]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[  156.844127][   T46] [2027:01:02 04:16:00](2)[46:kworker/2:1]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[  156.844562][   T46] [2027:01:02 04:16:00](2)[46:kworker/2:1]io_stat:ERR: get stat path failed
+[  156.844808][   T46] [2027:01:02 04:16:00](2)[46:kworker/2:1]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[  160.939591][   T46] [2027:01:02 04:16:04](2)[46:kworker/2:1]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[  160.940030][   T46] [2027:01:02 04:16:04](2)[46:kworker/2:1]io_stat:ERR: get stat path failed
+[  160.940272][   T46] [2027:01:02 04:16:04](2)[46:kworker/2:1]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[  165.035127][   T46] [2027:01:02 04:16:08](2)[46:kworker/2:1]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[  165.035554][   T46] [2027:01:02 04:16:08](2)[46:kworker/2:1]io_stat:ERR: get stat path failed
+[  165.035791][   T46] [2027:01:02 04:16:08](2)[46:kworker/2:1]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[  169.131276][   T46] [2027:01:02 04:16:12](2)[46:kworker/2:1]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[  169.131708][   T46] [2027:01:02 04:16:12](2)[46:kworker/2:1]io_stat:ERR: get stat path failed
+[  169.131957][   T46] [2027:01:02 04:16:12](2)[46:kworker/2:1]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[  173.227437][   T46] [2027:01:02 04:16:16](2)[46:kworker/2:1]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[  173.227876][   T46] [2027:01:02 04:16:16](2)[46:kworker/2:1]io_stat:ERR: get stat path failed
+[  173.228177][   T46] [2027:01:02 04:16:16](2)[46:kworker/2:1]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[  177.324096][   T46] [2027:01:02 04:16:21](2)[46:kworker/2:1]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[  177.324522][   T46] [2027:01:02 04:16:21](2)[46:kworker/2:1]io_stat:ERR: get stat path failed
+[  177.324763][   T46] [2027:01:02 04:16:21](2)[46:kworker/2:1]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[  181.419608][   T46] [2027:01:02 04:16:25](2)[46:kworker/2:1]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[  181.420045][   T46] [2027:01:02 04:16:25](2)[46:kworker/2:1]io_stat:ERR: get stat path failed
+[  181.420283][   T46] [2027:01:02 04:16:25](2)[46:kworker/2:1]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[  185.515721][   T46] [2027:01:02 04:16:29](2)[46:kworker/2:1]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[  185.516179][   T46] [2027:01:02 04:16:29](2)[46:kworker/2:1]io_stat:ERR: get stat path failed
+[  185.516419][   T46] [2027:01:02 04:16:29](2)[46:kworker/2:1]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[  189.611642][   T46] [2027:01:02 04:16:33](2)[46:kworker/2:1]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[  189.612092][   T46] [2027:01:02 04:16:33](2)[46:kworker/2:1]io_stat:ERR: get stat path failed
+[  189.612329][   T46] [2027:01:02 04:16:33](2)[46:kworker/2:1]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[  193.707669][   T46] [2027:01:02 04:16:37](2)[46:kworker/2:1]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[  193.708219][   T46] [2027:01:02 04:16:37](2)[46:kworker/2:1]io_stat:ERR: get stat path failed
+[  193.708558][   T46] [2027:01:02 04:16:37](2)[46:kworker/2:1]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[  197.803854][   T46] [2027:01:02 04:16:41](2)[46:kworker/2:1]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[  197.804261][   T46] [2027:01:02 04:16:41](2)[46:kworker/2:1]io_stat:ERR: get stat path failed
+[  197.804491][   T46] [2027:01:02 04:16:41](2)[46:kworker/2:1]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[  201.900471][   T46] [2027:01:02 04:16:45](2)[46:kworker/2:1]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[  201.900906][   T46] [2027:01:02 04:16:45](2)[46:kworker/2:1]io_stat:ERR: get stat path failed
+[  201.901140][   T46] [2027:01:02 04:16:45](2)[46:kworker/2:1]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[  205.995841][   T46] [2027:01:02 04:16:49](2)[46:kworker/2:1]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[  205.996269][   T46] [2027:01:02 04:16:49](2)[46:kworker/2:1]io_stat:ERR: get stat path failed
+[  205.996509][   T46] [2027:01:02 04:16:49](2)[46:kworker/2:1]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[  210.091243][   T46] [2027:01:02 04:16:53](2)[46:kworker/2:1]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[  210.091673][   T46] [2027:01:02 04:16:53](2)[46:kworker/2:1]io_stat:ERR: get stat path failed
+[  210.091946][   T46] [2027:01:02 04:16:53](2)[46:kworker/2:1]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[  214.187407][   T46] [2027:01:02 04:16:57](2)[46:kworker/2:1]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[  214.187844][   T46] [2027:01:02 04:16:57](2)[46:kworker/2:1]io_stat:ERR: get stat path failed
+[  214.188080][   T46] [2027:01:02 04:16:57](2)[46:kworker/2:1]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[  218.283626][   T46] [2027:01:02 04:17:02](2)[46:kworker/2:1]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[  218.284096][   T46] [2027:01:02 04:17:02](2)[46:kworker/2:1]io_stat:ERR: get stat path failed
+[  218.284355][   T46] [2027:01:02 04:17:02](2)[46:kworker/2:1]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[  222.379756][   T46] [2027:01:02 04:17:06](2)[46:kworker/2:1]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[  222.380783][   T46] [2027:01:02 04:17:06](2)[46:kworker/2:1]io_stat:ERR: get stat path failed
+[  222.381036][   T46] [2027:01:02 04:17:06](2)[46:kworker/2:1]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[  226.475185][   T46] [2027:01:02 04:17:10](2)[46:kworker/2:1]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[  226.475659][   T46] [2027:01:02 04:17:10](2)[46:kworker/2:1]io_stat:ERR: get stat path failed
+[  226.475989][   T46] [2027:01:02 04:17:10](2)[46:kworker/2:1]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[  230.571292][   T46] [2027:01:02 04:17:14](2)[46:kworker/2:1]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[  230.571731][   T46] [2027:01:02 04:17:14](2)[46:kworker/2:1]io_stat:ERR: get stat path failed
+[  230.571980][   T46] [2027:01:02 04:17:14](2)[46:kworker/2:1]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[  234.667406][   T46] [2027:01:02 04:17:18](2)[46:kworker/2:1]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[  234.667859][   T46] [2027:01:02 04:17:18](2)[46:kworker/2:1]io_stat:ERR: get stat path failed
+[  234.668097][   T46] [2027:01:02 04:17:18](2)[46:kworker/2:1]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[  238.763433][   T46] [2027:01:02 04:17:22](2)[46:kworker/2:1]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[  238.763884][   T46] [2027:01:02 04:17:22](2)[46:kworker/2:1]io_stat:ERR: get stat path failed
+[  238.764120][   T46] [2027:01:02 04:17:22](2)[46:kworker/2:1]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[  242.859459][   T49] [2027:01:02 04:17:26](2)[49:khungtaskd]INFO: task slub-alloc:88 blocked for more than 120 seconds.
+[  242.860018][   T49] [2027:01:02 04:17:26](2)[49:khungtaskd]      Not tainted 5.15.149-android13-8-gc3acd08bd6a7 #1
+[  242.860410][   T49] [2027:01:02 04:17:26](2)[49:khungtaskd]"echo 0 > /proc/sys/kernel/hung_task_timeout_secs" disables this message.
+[  242.860788][   T49] [2027:01:02 04:17:26](2)[49:khungtaskd]task:slub-alloc      state:D stack:    0 pid:   88 ppid:     2 flags:0x00000008
+[  242.862066][   T49] [2027:01:02 04:17:26](2)[49:khungtaskd]Call trace:
+[  242.862258][   T49] [2027:01:02 04:17:26](2)[49:khungtaskd] __switch_to+0x270/0x4e0
+[  242.862749][   T49] [2027:01:02 04:17:26](2)[49:khungtaskd] __schedule+0x678/0xb50
+[  242.863011][   T49] [2027:01:02 04:17:26](2)[49:khungtaskd] schedule+0x128/0x1fc
+[  242.863258][   T49] [2027:01:02 04:17:26](2)[49:khungtaskd] kslubtrackd+0xac/0x120
+[  242.863455][   T49] [2027:01:02 04:17:26](2)[49:khungtaskd] kthread+0x188/0x1fc
+[  242.863649][   T49] [2027:01:02 04:17:26](2)[49:khungtaskd] ret_from_fork+0x10/0x20
+[  242.863965][   T49] [2027:01:02 04:17:26](2)[49:khungtaskd]INFO: task slub-free:89 blocked for more than 120 seconds.
+[  242.864224][   T49] [2027:01:02 04:17:26](2)[49:khungtaskd]      Not tainted 5.15.149-android13-8-gc3acd08bd6a7 #1
+[  242.864473][   T49] [2027:01:02 04:17:26](2)[49:khungtaskd]"echo 0 > /proc/sys/kernel/hung_task_timeout_secs" disables this message.
+[  242.864757][   T49] [2027:01:02 04:17:26](2)[49:khungtaskd]task:slub-free       state:D stack:    0 pid:   89 ppid:     2 flags:0x00000008
+[  242.865083][   T49] [2027:01:02 04:17:26](2)[49:khungtaskd]Call trace:
+[  242.865246][   T49] [2027:01:02 04:17:26](2)[49:khungtaskd] __switch_to+0x270/0x4e0
+[  242.865449][   T49] [2027:01:02 04:17:26](2)[49:khungtaskd] __schedule+0x678/0xb50
+[  242.865647][   T49] [2027:01:02 04:17:26](2)[49:khungtaskd] schedule+0x128/0x1fc
+[  242.865847][   T49] [2027:01:02 04:17:26](2)[49:khungtaskd] kslubtrackd+0xac/0x120
+[  242.866039][   T49] [2027:01:02 04:17:26](2)[49:khungtaskd] kthread+0x188/0x1fc
+[  242.866227][   T49] [2027:01:02 04:17:26](2)[49:khungtaskd] ret_from_fork+0x10/0x20
+[  242.876195][   T46] [2027:01:02 04:17:26](2)[46:kworker/2:1]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[  242.876492][   T46] [2027:01:02 04:17:26](2)[46:kworker/2:1]io_stat:ERR: get stat path failed
+[  242.876728][   T46] [2027:01:02 04:17:26](2)[46:kworker/2:1]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[  246.956467][   T46] [2027:01:02 04:17:30](2)[46:kworker/2:1]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[  246.956905][   T46] [2027:01:02 04:17:30](2)[46:kworker/2:1]io_stat:ERR: get stat path failed
+[  246.957142][   T46] [2027:01:02 04:17:30](2)[46:kworker/2:1]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[  251.051318][   T46] [2027:01:02 04:17:34](2)[46:kworker/2:1]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[  251.051755][   T46] [2027:01:02 04:17:34](2)[46:kworker/2:1]io_stat:ERR: get stat path failed
+[  251.052010][   T46] [2027:01:02 04:17:34](2)[46:kworker/2:1]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[  255.147519][   T46] [2027:01:02 04:17:38](2)[46:kworker/2:1]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[  255.147953][   T46] [2027:01:02 04:17:38](2)[46:kworker/2:1]io_stat:ERR: get stat path failed
+[  255.148188][   T46] [2027:01:02 04:17:38](2)[46:kworker/2:1]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[  259.243539][   T46] [2027:01:02 04:17:43](2)[46:kworker/2:1]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[  259.243985][   T46] [2027:01:02 04:17:43](2)[46:kworker/2:1]io_stat:ERR: get stat path failed
+[  259.244231][   T46] [2027:01:02 04:17:43](2)[46:kworker/2:1]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[  263.339698][   T46] [2027:01:02 04:17:47](2)[46:kworker/2:1]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[  263.340150][   T46] [2027:01:02 04:17:47](2)[46:kworker/2:1]io_stat:ERR: get stat path failed
+[  263.340389][   T46] [2027:01:02 04:17:47](2)[46:kworker/2:1]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[  267.436259][   T46] [2027:01:02 04:17:51](2)[46:kworker/2:1]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[  267.436685][   T46] [2027:01:02 04:17:51](2)[46:kworker/2:1]io_stat:ERR: get stat path failed
+[  267.436928][   T46] [2027:01:02 04:17:51](2)[46:kworker/2:1]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[  271.531676][   T46] [2027:01:02 04:17:55](2)[46:kworker/2:1]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[  271.532106][   T46] [2027:01:02 04:17:55](2)[46:kworker/2:1]io_stat:ERR: get stat path failed
+[  271.532343][   T46] [2027:01:02 04:17:55](2)[46:kworker/2:1]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[  275.627733][   T46] [2027:01:02 04:17:59](2)[46:kworker/2:1]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[  275.628169][   T46] [2027:01:02 04:17:59](2)[46:kworker/2:1]io_stat:ERR: get stat path failed
+[  275.628412][   T46] [2027:01:02 04:17:59](2)[46:kworker/2:1]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[  279.723592][   T46] [2027:01:02 04:18:03](2)[46:kworker/2:1]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[  279.724135][   T46] [2027:01:02 04:18:03](2)[46:kworker/2:1]io_stat:ERR: get stat path failed
+[  279.724386][   T46] [2027:01:02 04:18:03](2)[46:kworker/2:1]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[  283.819627][   T46] [2027:01:02 04:18:07](2)[46:kworker/2:1]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[  283.820188][   T46] [2027:01:02 04:18:07](2)[46:kworker/2:1]io_stat:ERR: get stat path failed
+[  283.820449][   T46] [2027:01:02 04:18:07](2)[46:kworker/2:1]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[  287.915808][   T46] [2027:01:02 04:18:11](2)[46:kworker/2:1]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[  287.916232][   T46] [2027:01:02 04:18:11](2)[46:kworker/2:1]io_stat:ERR: get stat path failed
+[  287.916463][   T46] [2027:01:02 04:18:11](2)[46:kworker/2:1]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[  292.012606][   T46] [2027:01:02 04:18:15](2)[46:kworker/2:1]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[  292.013043][   T46] [2027:01:02 04:18:15](2)[46:kworker/2:1]io_stat:ERR: get stat path failed
+[  292.013278][   T46] [2027:01:02 04:18:15](2)[46:kworker/2:1]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[  296.107295][   T46] [2027:01:02 04:18:19](2)[46:kworker/2:1]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[  296.107861][   T46] [2027:01:02 04:18:19](2)[46:kworker/2:1]io_stat:ERR: get stat path failed
+[  296.108101][   T46] [2027:01:02 04:18:19](2)[46:kworker/2:1]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[  300.203340][   T46] [2027:01:02 04:18:23](2)[46:kworker/2:1]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[  300.203894][   T46] [2027:01:02 04:18:23](2)[46:kworker/2:1]io_stat:ERR: get stat path failed
+[  300.204149][   T46] [2027:01:02 04:18:23](2)[46:kworker/2:1]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[  304.299138][   T46] [2027:01:02 04:18:28](2)[46:kworker/2:1]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[  304.299633][   T46] [2027:01:02 04:18:28](2)[46:kworker/2:1]io_stat:ERR: get stat path failed
+[  304.299943][   T46] [2027:01:02 04:18:28](2)[46:kworker/2:1]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[  308.395273][   T46] [2027:01:02 04:18:32](2)[46:kworker/2:1]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[  308.395710][   T46] [2027:01:02 04:18:32](2)[46:kworker/2:1]io_stat:ERR: get stat path failed
+[  308.395954][   T46] [2027:01:02 04:18:32](2)[46:kworker/2:1]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[  312.492712][   T46] [2027:01:02 04:18:36](2)[46:kworker/2:1]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[  312.493149][   T46] [2027:01:02 04:18:36](2)[46:kworker/2:1]io_stat:ERR: get stat path failed
+[  312.493391][   T46] [2027:01:02 04:18:36](2)[46:kworker/2:1]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[  316.587376][   T46] [2027:01:02 04:18:40](2)[46:kworker/2:1]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[  316.587940][   T46] [2027:01:02 04:18:40](2)[46:kworker/2:1]io_stat:ERR: get stat path failed
+[  316.588194][   T46] [2027:01:02 04:18:40](2)[46:kworker/2:1]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[  320.683542][   T46] [2027:01:02 04:18:44](2)[46:kworker/2:1]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[  320.683994][   T46] [2027:01:02 04:18:44](2)[46:kworker/2:1]io_stat:ERR: get stat path failed
+[  320.684228][   T46] [2027:01:02 04:18:44](2)[46:kworker/2:1]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[  324.779346][   T46] [2027:01:02 04:18:48](2)[46:kworker/2:1]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[  324.779772][   T46] [2027:01:02 04:18:48](2)[46:kworker/2:1]io_stat:ERR: get stat path failed
+[  324.780189][   T46] [2027:01:02 04:18:48](2)[46:kworker/2:1]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[  328.876900][   T46] [2027:01:02 04:18:52](2)[46:kworker/2:1]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[  328.877317][   T46] [2027:01:02 04:18:52](2)[46:kworker/2:1]io_stat:ERR: get stat path failed
+[  328.877556][   T46] [2027:01:02 04:18:52](2)[46:kworker/2:1]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[  332.972098][   T46] [2027:01:02 04:18:56](2)[46:kworker/2:1]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[  332.972519][   T46] [2027:01:02 04:18:56](2)[46:kworker/2:1]io_stat:ERR: get stat path failed
+[  332.972766][   T46] [2027:01:02 04:18:56](2)[46:kworker/2:1]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[  337.067451][   T46] [2027:01:02 04:19:00](2)[46:kworker/2:1]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[  337.067866][   T46] [2027:01:02 04:19:00](2)[46:kworker/2:1]io_stat:ERR: get stat path failed
+[  337.068104][   T46] [2027:01:02 04:19:00](2)[46:kworker/2:1]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[  341.163344][   T46] [2027:01:02 04:19:04](2)[46:kworker/2:1]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[  341.163773][   T46] [2027:01:02 04:19:04](2)[46:kworker/2:1]io_stat:ERR: get stat path failed
+[  341.164094][   T46] [2027:01:02 04:19:04](2)[46:kworker/2:1]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[  345.259510][   T46] [2027:01:02 04:19:09](2)[46:kworker/2:1]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[  345.260453][   T46] [2027:01:02 04:19:09](2)[46:kworker/2:1]io_stat:ERR: get stat path failed
+[  345.260707][   T46] [2027:01:02 04:19:09](2)[46:kworker/2:1]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[  349.355504][   T46] [2027:01:02 04:19:13](2)[46:kworker/2:1]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[  349.356116][   T46] [2027:01:02 04:19:13](2)[46:kworker/2:1]io_stat:ERR: get stat path failed
+[  349.356430][   T46] [2027:01:02 04:19:13](2)[46:kworker/2:1]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[  353.452725][   T46] [2027:01:02 04:19:17](2)[46:kworker/2:1]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[  353.453202][   T46] [2027:01:02 04:19:17](2)[46:kworker/2:1]io_stat:ERR: get stat path failed
+[  353.453444][   T46] [2027:01:02 04:19:17](2)[46:kworker/2:1]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[  357.547900][   T46] [2027:01:02 04:19:21](2)[46:kworker/2:1]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[  357.548926][   T46] [2027:01:02 04:19:21](2)[46:kworker/2:1]io_stat:ERR: get stat path failed
+[  357.549165][   T46] [2027:01:02 04:19:21](2)[46:kworker/2:1]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[  361.644561][   T46] [2027:01:02 04:19:25](2)[46:kworker/2:1]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[  361.645011][   T46] [2027:01:02 04:19:25](2)[46:kworker/2:1]io_stat:ERR: get stat path failed
+[  361.645251][   T46] [2027:01:02 04:19:25](2)[46:kworker/2:1]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[  363.691572][   T49] [2027:01:02 04:19:27](2)[49:khungtaskd]INFO: task slub-alloc:88 blocked for more than 241 seconds.
+[  363.692024][   T49] [2027:01:02 04:19:27](2)[49:khungtaskd]      Not tainted 5.15.149-android13-8-gc3acd08bd6a7 #1
+[  363.692285][   T49] [2027:01:02 04:19:27](2)[49:khungtaskd]"echo 0 > /proc/sys/kernel/hung_task_timeout_secs" disables this message.
+[  363.692574][   T49] [2027:01:02 04:19:27](2)[49:khungtaskd]task:slub-alloc      state:D stack:    0 pid:   88 ppid:     2 flags:0x00000008
+[  363.692920][   T49] [2027:01:02 04:19:27](2)[49:khungtaskd]Call trace:
+[  363.693087][   T49] [2027:01:02 04:19:27](2)[49:khungtaskd] __switch_to+0x270/0x4e0
+[  363.693318][   T49] [2027:01:02 04:19:27](2)[49:khungtaskd] __schedule+0x678/0xb50
+[  363.693521][   T49] [2027:01:02 04:19:27](2)[49:khungtaskd] schedule+0x128/0x1fc
+[  363.693716][   T49] [2027:01:02 04:19:27](2)[49:khungtaskd] kslubtrackd+0xac/0x120
+[  363.693925][   T49] [2027:01:02 04:19:27](2)[49:khungtaskd] kthread+0x188/0x1fc
+[  363.694118][   T49] [2027:01:02 04:19:27](2)[49:khungtaskd] ret_from_fork+0x10/0x20
+[  363.694321][   T49] [2027:01:02 04:19:27](2)[49:khungtaskd]INFO: task slub-free:89 blocked for more than 241 seconds.
+[  363.694806][   T49] [2027:01:02 04:19:27](2)[49:khungtaskd]      Not tainted 5.15.149-android13-8-gc3acd08bd6a7 #1
+[  363.695198][   T49] [2027:01:02 04:19:27](2)[49:khungtaskd]"echo 0 > /proc/sys/kernel/hung_task_timeout_secs" disables this message.
+[  363.695487][   T49] [2027:01:02 04:19:27](2)[49:khungtaskd]task:slub-free       state:D stack:    0 pid:   89 ppid:     2 flags:0x00000008
+[  363.695840][   T49] [2027:01:02 04:19:27](2)[49:khungtaskd]Call trace:
+[  363.696006][   T49] [2027:01:02 04:19:27](2)[49:khungtaskd] __switch_to+0x270/0x4e0
+[  363.696274][   T49] [2027:01:02 04:19:27](2)[49:khungtaskd] __schedule+0x678/0xb50
+[  363.696476][   T49] [2027:01:02 04:19:27](2)[49:khungtaskd] schedule+0x128/0x1fc
+[  363.696671][   T49] [2027:01:02 04:19:27](2)[49:khungtaskd] kslubtrackd+0xac/0x120
+[  363.696881][   T49] [2027:01:02 04:19:27](2)[49:khungtaskd] kthread+0x188/0x1fc
+[  363.697071][   T49] [2027:01:02 04:19:27](2)[49:khungtaskd] ret_from_fork+0x10/0x20
+[  365.740181][   T46] [2027:01:02 04:19:29](2)[46:kworker/2:1]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[  365.740624][   T46] [2027:01:02 04:19:29](2)[46:kworker/2:1]io_stat:ERR: get stat path failed
+[  365.740871][   T46] [2027:01:02 04:19:29](2)[46:kworker/2:1]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[  369.835953][   T46] [2027:01:02 04:19:33](2)[46:kworker/2:1]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[  369.836595][   T46] [2027:01:02 04:19:33](2)[46:kworker/2:1]io_stat:ERR: get stat path failed
+[  369.836844][   T46] [2027:01:02 04:19:33](2)[46:kworker/2:1]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[  373.931784][   T46] [2027:01:02 04:19:37](2)[46:kworker/2:1]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[  373.932225][   T46] [2027:01:02 04:19:37](2)[46:kworker/2:1]io_stat:ERR: get stat path failed
+[  373.932461][   T46] [2027:01:02 04:19:37](2)[46:kworker/2:1]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[  378.027578][   T46] [2027:01:02 04:19:41](2)[46:kworker/2:1]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[  378.028022][   T46] [2027:01:02 04:19:41](2)[46:kworker/2:1]io_stat:ERR: get stat path failed
+[  378.028260][   T46] [2027:01:02 04:19:41](2)[46:kworker/2:1]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[  382.123478][   T46] [2027:01:02 04:19:45](2)[46:kworker/2:1]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[  382.123894][   T46] [2027:01:02 04:19:45](2)[46:kworker/2:1]io_stat:ERR: get stat path failed
+[  382.124125][   T46] [2027:01:02 04:19:45](2)[46:kworker/2:1]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[  386.219397][   T46] [2027:01:02 04:19:49](2)[46:kworker/2:1]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[  386.219994][   T46] [2027:01:02 04:19:49](2)[46:kworker/2:1]io_stat:ERR: get stat path failed
+[  386.220247][   T46] [2027:01:02 04:19:49](2)[46:kworker/2:1]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[  390.315436][   T46] [2027:01:02 04:19:54](2)[46:kworker/2:1]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[  390.315960][   T46] [2027:01:02 04:19:54](2)[46:kworker/2:1]io_stat:ERR: get stat path failed
+[  390.316217][   T46] [2027:01:02 04:19:54](2)[46:kworker/2:1]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[  394.412104][   T46] [2027:01:02 04:19:58](2)[46:kworker/2:1]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[  394.412520][   T46] [2027:01:02 04:19:58](2)[46:kworker/2:1]io_stat:ERR: get stat path failed
+[  394.412759][   T46] [2027:01:02 04:19:58](2)[46:kworker/2:1]io_stat: rw:0/0 tps:0 time: 0 iow:0%
+[  398.507356][   T46] [2027:01:02 04:20:02](2)[46:kworker/2:1]io_stat:ERR: open userdata path failed, ret:18446744073709551614
+[  398.507877][   T46] [2027:01:02 04:20:02](2)[46:kworker/2:1]io_stat:ERR: get stat path failed
+[  398.508114][   T46] [2027:01:02 04:20:02](2)[46:kworker/2:1]io_stat: rw:0/0 tps:0 time: 0 iow:0%

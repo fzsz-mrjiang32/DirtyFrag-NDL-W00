@@ -34,7 +34,21 @@ pr_info("[route] CMP_REQUEUE_PI ret=%ld errno=%d; waiting route_done\n", rq, err
 17/18/19 在这些内核上**并未被裁**。我 QEMU 里测到的 ENOSYS 另有原因（见下），据此得出的
 "内核不支持"结论作废。
 
-错因（当时写下的推理本身也是草率的）：**我的 QEMU 裸启动 guest 只挂了 proc/sys，没加载设备 vendor 模块，且
+**真正错因（2027-01-02 查明，此前两条解释都错了）**：我在自测代码里把 futex op 号写错了 ——
+用了 `LOCK_PI=1 / UNLOCK_PI=3 / REQUEUE_PI=17/18/19`，而 `linux/futex.h` 实际是
+`LOCK_PI=6 / UNLOCK_PI=7 / WAIT_REQUEUE_PI=11 / CMP_REQUEUE_PI=12`。
+`do_futex` 开头就是 `and w25,w1,#0xfffffe7f ; cmp w25,#0xd ; b.hi → mov x0,#-38`，
+所以 18/19 是**越界 op，必然 ENOSYS**。改成正确编号后，在**同一 guest、同一内核**：
+
+```text
+[main] CMP_REQUEUE_PI(...) -> 1                       ← requeue 成功
+[T2]   WAIT_REQUEUE_PI     -> 0；醒来后 B=0x8000003d  ★ 取得了目标锁
+对照   futex(op=255)       -> ENOSYS
+```
+
+⇒ **本内核的 PI-requeue 状态机完全可用**，与我上一版"vendor hook 拦的"猜测无关。
+教训：断言"内核不支持"之前，必须先用 `_Static_assert` 之类把常量钉死
+（这一点我在 `policy_replay.c` 里对 `IPV6_ADDRFORM` 已经做过，却没在 futex 上做）。
 `CONFIG_ANDROID_VENDOR_HOOKS=y`（config:6044）——`android_vh_do_futex` 这类钩子在无策略、
 无 ko 的精简环境里行为与真机不同**。我把"沙箱里测到的 ENOSYS"当成了设备的内核属性，
 这是环境假象。真机给出 EAGAIN 而非 ENOSYS，直接证伪。
