@@ -47,6 +47,11 @@ avc: denied { execute_no_trans } for pid=61 path="/q20" scontext=u:r:kernel:s0 t
 | — | `open("/proc/1/mem",O_RDWR)` | EINVAL(22) |
 | 落域 | `write(attr/current, "u:r:shell\|init\|adbd\|dumpstate:s0")` | 全部 **EACCES**（`setcurrent` 被拒） |
 
+> ⚠️ **本节已被 2027-01-01 真机运行推翻，仅作推导留档**：设备实际给出
+> `[route] CMP_REQUEUE_PI ... errno=-35 (EAGAIN)`，说明 requeue-PI **未被内核 stub**；
+> QEMU 里的 ENOSYS 是我裸启动环境（无 vendor ko、`CONFIG_ANDROID_VENDOR_HOOKS=y`）的假象。
+> 详见 `docs/ghostlock/DEVICE-RUN-2027-01-01.md`。
+
 ## 3. 判定
 
 **已证实（对你的问题的正面回答）**：GhostLock 的**竞态本体不依赖 SELinux 接口** ——

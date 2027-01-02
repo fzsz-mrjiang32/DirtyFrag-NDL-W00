@@ -20,6 +20,11 @@ init_cred     - (_stext-TEXT_OFFSET) = 51014744  vs profile 51014744 ⇒ 差 0
 
 结构偏移自洽：`pi_blocked_on - pi_lock = 64`（`plist_node` 尺寸）、`cred - real_cred = 8`，与 5.15 一致。
 
+> ⚠️ **本节已被 2027-01-01 真机运行推翻，仅作推导留档**：设备实际给出
+> `[route] CMP_REQUEUE_PI ... errno=-35 (EAGAIN)`，说明 requeue-PI **未被内核 stub**；
+> QEMU 里的 ENOSYS 是我裸启动环境（无 vendor ko、`CONFIG_ANDROID_VENDOR_HOOKS=y`）的假象。
+> 详见 `docs/ghostlock/DEVICE-RUN-2027-01-01.md`。
+
 ## 已证实（阻断——PoC 死在这里）
 
 本内核**在 syscall 层裁掉了 requeue-PI 支路**。裸启动（无 SELinux 策略、无 vendor ko）实测：
