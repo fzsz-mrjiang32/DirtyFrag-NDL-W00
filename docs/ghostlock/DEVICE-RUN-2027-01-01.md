@@ -8,9 +8,12 @@
 | 失败点 | 日志停在 `[route] CMP_REQUEUE_PI ... errno=-35`，即 `waiting route_done` |
 | `perf_event_paranoid` | **-1**，且确认可读 |
 
-`-35` = `EAGAIN`（内核 `futex_cmp_requeue_pi` 里"没找到处于 park 状态的 PI waiter"）。
+`-35` = **`EDEADLK`**（Linux 里 `EAGAIN` 是 11，`EDEADLK` 才是 35 —— 我初稿写成 EAGAIN，是错的，已在下文明确更正）。
+并且按 LSPrivilege issue #444 的 2026-12-29 追评，`CMP_REQUEUE_PI` 返回 `-EDEADLK` **不是失败，而是该原语的正常成功标志**：
+`rt_mutex_start_proxy_lock()` → `task_blocks_on_rt_mutex()` 把 waiter 挂上，随后 requeue 内部那次
+`remove_waiter()`（此时 `current` 是 C 而非 A）把链拆掉，于是 **A->pi_blocked_on 指向 A 栈上的陈旧 waiter —— 即 ghost 已生成**。
 
-对应源码 `userspace/core/race/threads.cpp:187-192`：
+对应源码（本地 sparse checkout `userspace/core/race/threads.cpp:187-192`）：
 
 ```c
 long rq = futex_op(&wait_futex, FUTEX_CMP_REQUEUE_PI, 1,
@@ -19,7 +22,7 @@ pr_info("[route] CMP_REQUEUE_PI ret=%ld errno=%d; waiting route_done\n", rq, err
 ```
 
 ⇒ **那一行打印的 errno 就是 `FUTEX_CMP_REQUEUE_PI` 自身的返回errno**。
-含义很关键：调用**成功进到了内核的 PI requeue 逻辑**，只是队列里没有期望的 waiter。
+**含义完全相反于我初稿的判断**：这说明调用确实进到了内核 PI-requeue 逻辑并走到了"目标 PI 锁已属于他人"的分支 ⇒ **竞态的构造阶段是成功的**。
 `panic` 则发生在后续 `route_done` 等待/清理阶段（PI 链未解除即继续操作）。
 
 ## 2. 必须撤回的我方结论
@@ -27,7 +30,11 @@ pr_info("[route] CMP_REQUEUE_PI ret=%ld errno=%d; waiting route_done\n", rq, err
 > ❌ 撤回：`docs/qemu-results/Q20-RESULT.md`、`docs/ghostlock/POC-CARD.md` 与提交 `7e03191` 里
 > "本内核在 syscall 层裁掉了 requeue-PI（17/18/19 全部 ENOSYS）"。
 
-错因：**我的 QEMU 裸启动 guest 只挂了 proc/sys，没加载设备 vendor 模块，且
+**真机证据直接否证**：真机上 `CMP_REQUEUE_PI` 返回 `-EDEADLK(35)` 而非 `-ENOSYS(38)` ⇒
+17/18/19 在这些内核上**并未被裁**。我 QEMU 里测到的 ENOSYS 另有原因（见下），据此得出的
+"内核不支持"结论作废。
+
+错因（当时写下的推理本身也是草率的）：**我的 QEMU 裸启动 guest 只挂了 proc/sys，没加载设备 vendor 模块，且
 `CONFIG_ANDROID_VENDOR_HOOKS=y`（config:6044）——`android_vh_do_futex` 这类钩子在无策略、
 无 ko 的精简环境里行为与真机不同**。我把"沙箱里测到的 ENOSYS"当成了设备的内核属性，
 这是环境假象。真机给出 EAGAIN 而非 ENOSYS，直接证伪。
