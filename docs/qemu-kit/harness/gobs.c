@@ -8,6 +8,8 @@
  */
 #define _GNU_SOURCE
 #include <signal.h>
+#include <netinet/in.h>
+#include <sys/socket.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <pthread.h>
@@ -34,7 +36,7 @@ static int fx(void *u, int op, int v, void *to, void *u2, int v3) {
 static int mytid(void) { return (int)syscall(SYS_gettid); }
 
 static uint32_t Af[16], Bf[16], Xf[16];
-static volatile int a_tid, a_returned, stop_reader;
+static volatile int a_tid, a_returned, stop_reader, a_ready;
 static const char *TR = "/sys/kernel/debug/tracing/";
 
 static int wf(const char *rel, const char *s) {
@@ -71,8 +73,7 @@ static void *reader(void *arg) {
             if (strstr(line, "g_rem") || strstr(line, "g_adj") || strstr(line, "g_tb") ||
                 strstr(line, "g_cp") || strstr(line, "TRACING")) {
                 /* 精简输出 */
-                char *c = strstr(line, "g_");
-                printf("  <TRACE> %s\n", c ? c : line);
+                printf("  <RAW> %.150s\n", line);
                 fflush(stdout);
             }
             p++;
@@ -99,7 +100,8 @@ static void *threadA(void *x) {
      * 但 futex 层的 abs_time 到期会让 A 带着"仍挂在 B 树上的 waiter"返回 ⇒ ghost */
     struct timespec ts;
     clock_gettime(CLOCK_MONOTONIC, &ts);
-    ts.tv_sec += 0; ts.tv_nsec += 250000000;      /* 250ms */
+    ts.tv_sec += 1; ts.tv_nsec += 500000000;      /* 1.5s：留出 requeue 时间窗 */
+    a_ready = 1;
     printf("  [A] 进入 WAIT_REQUEUE_PI(&Af, pivot=&Bf)  绝对超时+250ms\n");
     fflush(stdout);
     errno = 0;
@@ -111,6 +113,18 @@ static void *threadA(void *x) {
     fflush(stdout);
     raise(SIGUSR2);              /* 第二次信号：handler→rt_sigreturn→copy_from_user(512) */
     printf("  [A] sigreturn 完成\n"); fflush(stdout);
+    { fd_set rs, ws, es;
+      FD_ZERO(&rs); FD_ZERO(&ws); FD_ZERO(&es);
+      int lf = open("/dev/null", O_RDONLY); FD_SET(lf, &rs);
+      struct timespec z = {0, 0};
+      for (int k = 0; k < 4; k++) {
+          errno = 0;
+          int n = syscall(SYS_pselect6, 8, &rs, &ws, &es, &z, NULL);
+          if (k == 0) printf("  [A] pselect(64) -> %d errno=%d  <== 此刻 g_ps/g_cp 给出本线程浅栈落点\n", n, errno);
+          usleep(120000);
+      }
+      fflush(stdout);
+    }
     for (;;) pause();
     return NULL;
 }
@@ -145,13 +159,13 @@ int main(void) {
     wf("kprobe_events", "\n");
     wf("kprobe_events", "p:g_rem remove_waiter t=%x0 w=%x1\n");
     wf("kprobe_events", "p:g_adj rt_mutex_adjust_prio_chain task=%x0 pb=+2168(%x0)\n");
-    wf("kprobe_events", "p:g_tb task_blocks_on_rt_mutex task=%x0 pb=+2168(%x0)\n");
+    wf("kprobe_events", "p:g_tb task_blocks_on_rt_mutex task=%x0 wt=%x1 pb=+2168(%x0)\n");
     wf("kprobe_events", "p:g_cp __arch_copy_from_user d=%x0 src=%x1 n=%x2\n");
     wf("events/kprobes/g_rem/enable", "1\n");
     wf("events/kprobes/g_adj/enable", "1\n");
     wf("events/kprobes/g_tb/enable", "1\n");
     wf("events/kprobes/g_cp/enable", "1\n");
-    wf("events/kprobes/g_cp/filter", "n == 512\n");
+    wf("events/kprobes/g_cp/filter", "n >= 8 && n <= 256\n");
 
     {   /* 让内核自己回答：事件到底建在哪 */
         char bb[2048];
@@ -174,7 +188,8 @@ int main(void) {
     pthread_create(&rd, NULL, reader, NULL);
     pthread_create(&ta, NULL, threadA, NULL);
     pthread_create(&tc2, NULL, threadC2, NULL);
-    usleep(900000);
+    while (!a_ready) usleep(10000);
+    usleep(350000);   /* 确保 A 已进入 futex 等待 */
 
     printf("\n  [main] 期望：Bf 归 C，Xf 归 A，C 正阻塞在 Xf ⇒ 环已构成\n");
     printf("  [main] Bf=0x%x Xf=0x%x  (a_tid=%d c_tid=%d)\n", Bf[0], Xf[0], a_tid, c_tid);
@@ -183,14 +198,14 @@ int main(void) {
     fflush(stdout);
     errno = 0;
     int q = fx(&Af[0], OP_CMP_REQUEUE_PI | OP_PRIVATE, 1, (void *)1, &Bf[0], 0);
-    printf("  [main] -> %d errno=%d (%s)  <== #444 说 0 或 EDEADLK 都算 requeue 跑通\n",
+    printf("  [main] -> %d errno=%d (%s)  <== >0 才表示真有 waiter 被挂上\n",
            q, errno, strerror(errno));
     /* 上游 #444 的关键手法：EDEADLK 一出现就立刻给 A 发信号，使 A 带着
      * 已悬挂的 waiter 直接返回用户态（不等 futex 超时）。*/
     errno = 0;
     long tk = syscall(SYS_tgkill, syscall(SYS_getpid), a_tid, SIGUSR1);
     printf("  [main] early tgkill(A,%d) -> %ld errno=%d\n", SIGUSR1, tk, errno);
-    usleep(400000);
+    for (int i=0;i<40 && !a_returned;i++) usleep(100000);
 
     printf("\n  [main] A 是否已从 futex 返回: %d\n", a_returned);
     printf("  [main] 现在驱动 A 的 PI 链（sched_setscheduler）看 pb 是否仍指向旧栈\n");

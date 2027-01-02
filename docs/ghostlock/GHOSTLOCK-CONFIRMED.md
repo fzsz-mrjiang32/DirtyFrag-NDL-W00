@@ -113,3 +113,46 @@ Image 里确实有 `kslubtrackd`（1 处）——HONOR 的 SLUB 跟踪线程。
    靶先设成 `kptr_restrict`（`0xffffffc00ac85f6c`，值可读回）做非破坏性验证；
 3. 成功后再换 `selinux_state.enforcing`。
 
+
+## 8. 追加：几何实测（决定"能不能覆盖"），以及我仍然没证明的部分
+
+三次 run 的归因（`<RAW>` 保留了 `comm-PID`，否则无法归到具体线程）：
+
+| run | 事实 |
+|---|---|
+| `gobs3.log` | `g_rem: (remove_waiter) t=0xffffff803db92010 w=0xffffffc00b84bb20`；`g_adj: pb=0xffffffc00b853b10` |
+| `gobs7.log` | 主线程 `CMP_REQUEUE_PI -> -1 EDEADLK`（与设备同值），A 之后 `ETIMEDOUT` 返回 |
+| `gobs8.log` | A 的超时写法被内核拒（`EINVAL`）⇒ 该 run 无效，见下 |
+
+**地址是确定性的**：`w=0xffffffc00b84bb20` 在两次独立 run 里完全相同（`nokaslr` + 线程栈固定），
+所以这是一个稳定的靶。
+
+A 线程（tid 72）返回后，各类系统调用把用户数据拷进它内核栈的落点，全部落在
+`0xffffffc00b84bc00 ~ 0xffffffc00b84bdc8`，长度最大只看到 `n=0x9f`：
+
+```text
+d=0xffffffc00b84bc00 n=0x8 / 0x10      ← pselect / socket 选项类
+d=0xffffffc00b84bd98 n=0x10
+（同一栈里最深的落点是 0xbc00）
+```
+
+而陈旧的 waiter 在 `0xbb20` —— 比这些落点更低（更深）`0xe0 = 224 B`。
+⇒ **到目前为止，我观察到的任何"浅层回填"都覆盖不到它**（`d > w`，而窗口只往高走）。
+
+⚠️ 但我必须诚实：**这两件事我还没证明**，所以不能说 GhostLock 已判死：
+
+1. **ghost 是否真的产生**。`gobs7` 的 `EDEADLK` 可能来自 `task_blocks_on_rt_mutex`
+   顶部的 `if (tbs->pi_blocked_on) return -EDEADLK`，也可能来自
+   `lookup_pi_state` 的"自持锁"分支，而那一轮 **`g_tb` 一次都没触发**
+   ⇒ 没有证据表明 A 的 waiter 曾被挂上树。要确认必须由 `g_tb` 打出
+   `wt=` 指向 A 的栈，且 `CMP_REQUEUE_PI` 返回 `≥1`。
+2. **有没有更深的拷贝路径可用**。上游用的是 `setsockopt` 链路（`ip_setsockopt` 帧深，
+   实测可达深度比 futex 链更深），我这一轮 `setsockopt(IP_OPTIONS/PKTOPTIONS)` 因为
+   前面 `WAIT_REQUEUE_PI` 返回 `EINVAL` 导致流程没走完 —— 那条 `EINVAL` 值得注意：
+   本内核的 arm64 `do_futex` 在 `w1` 第 8 位（`FUTEX_CLOCK_REALTIME`）上有
+   `tbnz w1,#8` 的独立分支，而我传的是 `CLOCK_MONOTONIC` 绝对时间。
+
+要闭环只需一轮：A 用 `FUTEX_WAIT_REQUEUE_PI | FUTEX_PRIVATE` **不带超时**挂住，
+main 先等到确实挂上（`g_tb wt=` 出现且 `CMP_REQUEUE_PI >= 1`），再让 A 被信号中断返回，
+然后单独测 `setsockopt` 链的最深落点。若那次落点仍然 `> w`，则**在本内核上
+GhostLock 的回填不可行**，我就把结论写成判死并转 143204。
